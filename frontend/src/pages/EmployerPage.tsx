@@ -20,6 +20,10 @@ export function EmployerPage() {
     queryKey: ["employer", "jobs", "list", session!.user.id],
     queryFn: () => repositories.employerJobs.list(),
   });
+  const applications = useQuery({
+    queryKey: ["employer", "applications", session!.user.id, ""],
+    queryFn: () => repositories.candidate.listEmployerApplications(""),
+  });
   const recentJobs = jobs.data
     ? [...jobs.data]
         .sort((a, b) => jobUpdatedTime(b) - jobUpdatedTime(a))
@@ -44,6 +48,17 @@ export function EmployerPage() {
             <span>{t("employer.createVacancy")}</span>
           </Link>
         </header>
+        {jobs.isSuccess ? (
+          <EmployerNextStep
+            jobCount={jobs.data.length}
+            publishedCount={
+              jobs.data.filter((job) => job.publicationStatus === "published").length
+            }
+            newApplications={
+              applications.data?.filter((item) => item.status === "sent").length ?? 0
+            }
+          />
+        ) : null}
         <div
           className="employer-metrics"
           aria-label={t("employer.vacancySummary")}
@@ -117,5 +132,38 @@ export function EmployerPage() {
         </div>
       </section>
     </EmployerWorkspaceLayout>
+  );
+}
+
+function EmployerNextStep({
+  jobCount,
+  publishedCount,
+  newApplications,
+}: {
+  jobCount: number;
+  publishedCount: number;
+  newApplications: number;
+}) {
+  const { t } = useTranslation();
+  const step = !jobCount
+    ? { key: "firstJob", to: "/employer/vacancies/new" }
+    : !publishedCount
+      ? { key: "publish", to: "/employer/vacancies?status=draft" }
+      : newApplications
+        ? { key: "review", to: "/employer/applications" }
+        : { key: "waiting", to: "/employer/vacancies" };
+  return (
+    <section className="employer-next" aria-labelledby="employer-next-title">
+      <div>
+        <p className="employer-next__label">{t("employer.next.label")}</p>
+        <h2 id="employer-next-title">
+          {t(`employer.next.${step.key}.title`, { count: newApplications })}
+        </h2>
+        <p>{t(`employer.next.${step.key}.description`)}</p>
+      </div>
+      <Link className="ui-button ui-button--primary ui-button--md" to={step.to}>
+        {t(`employer.next.${step.key}.action`)}
+      </Link>
+    </section>
   );
 }

@@ -58,6 +58,10 @@ export interface JobSummary {
   salaryRaw?: string;
   postedAt?: string;
   firstSeenAt?: string;
+  /** Set when this posting is a copy; points to the one the feed lists. */
+  canonicalJobId?: string;
+  /** Other places publishing the same vacancy. */
+  alsoPublishedOn?: { sourceName: string; url: string }[];
   lastSeenAt?: string;
   lastSyncedAt?: string;
   externalPublishedAt?: string;

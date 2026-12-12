@@ -8,7 +8,9 @@ import (
 	"os"
 	"strings"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+	"golang.org/x/crypto/bcrypt"
 	"jobhub-ai/backend/internal/config"
 	"jobhub-ai/backend/internal/database"
 )
@@ -98,7 +100,7 @@ func run(ctx context.Context) error {
 			return fmt.Errorf("upsert demo company %q: %w", company.Name, err)
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO jobhub.company_memberships (company_id, user_id, role)
-			VALUES ($1,$2,'owner') ON CONFLICT (company_id, user_id) DO NOTHING`, id, ownerID); err != nil {
+			VALUES ($1,$2,'owner') ON CONFLICT DO NOTHING`, id, ownerID); err != nil {
 			return fmt.Errorf("assign demo owner to %q: %w", company.Name, err)
 		}
 		companyIDs[company.Name] = id
@@ -125,8 +127,50 @@ func run(ctx context.Context) error {
 			return fmt.Errorf("upsert demo vacancy %q: %w", vacancy.Title, err)
 		}
 	}
+	// Login accounts only for a local POC database, never for an opted-in staging target.
+	if password := os.Getenv("JOBHUB_DEMO_PASSWORD"); password != "" && config.ValidateLocalPOCDatabase(cfg.Environment, cfg.DatabaseURL) == nil {
+		if err := seedDemoAccounts(ctx, tx, password, companyIDs["Kaspi.kz"]); err != nil {
+			return err
+		}
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return err
+	}
+	return nil
+}
+
+var demoAccounts = []struct{ Name, Email, Role string }{
+	{"Айгерим Демо", "seeker@jobhub.local", "job_seeker"},
+	{"Ержан Демо", "employer@jobhub.local", "employer"},
+	{"Админ Демо", "admin@jobhub.local", "admin"},
+}
+
+func seedDemoAccounts(ctx context.Context, tx pgx.Tx, password string, employerCompany pgtype.UUID) error {
+	if len(password) < 12 {
+		return errors.New("JOBHUB_DEMO_PASSWORD must be at least 12 characters")
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	if err != nil {
+		return err
+	}
+	for _, account := range demoAccounts {
+		var id pgtype.UUID
+		if err := tx.QueryRow(ctx, `INSERT INTO jobhub.users (full_name, email, normalized_email, password_hash, role, status)
+			VALUES ($1,$2,$2,$3,$4,'active')
+			ON CONFLICT (normalized_email) DO UPDATE SET password_hash=EXCLUDED.password_hash, status='active'
+			RETURNING id`, account.Name, account.Email, string(hash), account.Role).Scan(&id); err != nil {
+			return fmt.Errorf("create demo account %s: %w", account.Email, err)
+		}
+		if account.Role == "employer" {
+			// A company has exactly one owner, so the login account takes over the demo company.
+			if _, err := tx.Exec(ctx, `DELETE FROM jobhub.company_memberships WHERE company_id=$1 AND user_id<>$2`, employerCompany, id); err != nil {
+				return fmt.Errorf("release demo company: %w", err)
+			}
+			if _, err := tx.Exec(ctx, `INSERT INTO jobhub.company_memberships (company_id, user_id, role)
+				VALUES ($1,$2,'owner') ON CONFLICT (company_id, user_id) DO NOTHING`, employerCompany, id); err != nil {
+				return fmt.Errorf("link demo employer: %w", err)
+			}
+		}
 	}
 	return nil
 }

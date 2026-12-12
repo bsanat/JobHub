@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"errors"
 	"log/slog"
 	"math"
@@ -99,6 +100,7 @@ type jobCardDTO struct {
 	SalaryPeriod   string     `json:"salary_period,omitempty"`
 	SalaryVisible  bool       `json:"salary_visible"`
 	PostedAt       *time.Time `json:"posted_at,omitempty"`
+	FirstSeenAt    *time.Time `json:"first_seen_at,omitempty"`
 	Source         sourceDTO  `json:"source"`
 }
 
@@ -156,6 +158,9 @@ func mapJobCard(job jobs.Job) jobCardDTO {
 		SalaryVisible: job.SalaryVisible, PostedAt: postedAt,
 		Source: sourceDTO{ID: job.Source, Name: job.SourceName, Type: sourceType(job.Source)},
 	}
+	if !job.FirstSeenAt.IsZero() {
+		result.FirstSeenAt = &job.FirstSeenAt
+	}
 	if job.Source == "jobhub" && !job.SalaryVisible {
 		result.SalaryRaw, result.SalaryMin, result.SalaryMax, result.SalaryCurrency, result.SalaryPeriod = "", nil, nil, "", ""
 	}
@@ -174,8 +179,33 @@ func GetJob(reader jobs.Reader, logger *slog.Logger) gin.HandlerFunc {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": gin.H{"code": "JOBS_UNAVAILABLE", "message": "Job is temporarily unavailable"}})
 			return
 		}
-		c.JSON(http.StatusOK, mapPublicJob(job))
+		dto := mapPublicJob(job)
+		// Copies of the same vacancy elsewhere: shown for attribution, and a
+		// copy's page can point readers to the posting the feed keeps.
+		if finder, ok := reader.(alternateFinder); ok {
+			canonical, alternates, err := finder.CanonicalAndAlternates(c.Request.Context(), job.ID)
+			if err == nil {
+				out := jobDetailDTO{jobDTO: dto, AlsoPublishedOn: alternates}
+				if canonical != job.ID {
+					out.CanonicalJobID = canonical
+				}
+				c.JSON(http.StatusOK, out)
+				return
+			}
+			logger.Warn("alternate sources unavailable", "error", err)
+		}
+		c.JSON(http.StatusOK, dto)
 	}
+}
+
+type alternateFinder interface {
+	CanonicalAndAlternates(context.Context, string) (string, []jobs.AlternateSource, error)
+}
+
+type jobDetailDTO struct {
+	jobDTO
+	CanonicalJobID  string                 `json:"canonical_job_id,omitempty"`
+	AlsoPublishedOn []jobs.AlternateSource `json:"also_published_on"`
 }
 
 func positiveInt(c *gin.Context, name string, fallback, min, max int) (int, bool) {

@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Pencil, Save, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Pencil, Plus, Save, X } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
@@ -105,7 +105,7 @@ export function JobPreferencesSection({ profile }: { profile: CandidateProfile }
         ) : null}
       </header>
       {!isEditing ? (
-        <PreferenceView profile={profile} locale={i18n.resolvedLanguage ?? i18n.language} />
+        <PreferenceView profile={profile} locale={i18n.resolvedLanguage ?? i18n.language} onEdit={startEditing} />
       ) : (
         <form
           className="profile-form"
@@ -178,32 +178,64 @@ export function JobPreferencesSection({ profile }: { profile: CandidateProfile }
   );
 }
 
-function PreferenceView({ profile, locale }: { profile: CandidateProfile; locale: string }) {
+function PreferenceView({
+  profile,
+  locale,
+  onEdit,
+}: {
+  profile: CandidateProfile;
+  locale: string;
+  onEdit: () => void;
+}) {
   const { t } = useTranslation();
-  const missing = t("preferences.notSpecified");
+  const add = (
+    <button type="button" className="profile-add" onClick={onEdit}>
+      <Plus size={14} aria-hidden="true" />
+      {t("profile.addValue")}
+    </button>
+  );
+  const tags = (values: string[]) =>
+    values.length ? (
+      <ul className="profile-taglist">
+        {values.map((value) => (
+          <li key={value}>{value}</li>
+        ))}
+      </ul>
+    ) : (
+      add
+    );
   return (
     <div className="profile-section__body preference-view">
-      <dl className="preference-summary">
-        <PreferenceValue label={t("profile.fields.desiredSalary")} value={formatSalary(profile, locale, t)} />
-        <PreferenceValue label={t("profile.fields.searchStatus")} value={t(`profile.searchStatuses.${profile.searchStatus}`)} />
+      <dl className="profile-rows">
+        <PreferenceValue
+          label={t("profile.fields.desiredSalary")}
+          value={profile.desiredSalary == null ? add : formatSalary(profile, locale, t)}
+        />
+        <PreferenceValue
+          label={t("profile.fields.searchStatus")}
+          value={t(`profile.searchStatuses.${profile.searchStatus}`)}
+        />
+        <PreferenceValue label={t("profile.fields.preferredLocations")} value={tags(preferredCityNames(profile, locale))} />
+        <PreferenceValue label={t("profile.fields.preferredRoles")} value={tags(profile.preferredRoles)} />
+        <PreferenceValue label={t("profile.fields.preferredCategories")} value={tags(profile.preferredCategories)} />
+        <PreferenceValue
+          label={t("profile.fields.preferredWorkModes")}
+          value={tags(profile.preferredWorkModes.map((value) => t(`employer.workModes.${value}`)))}
+        />
+        <PreferenceValue
+          label={t("profile.fields.preferredEmploymentTypes")}
+          value={tags(profile.preferredEmploymentTypes.map((value) => t(`employer.employmentTypes.${value}`)))}
+        />
       </dl>
-      <PreferenceTags label={t("profile.fields.preferredLocations")} values={preferredCityNames(profile, locale)} missing={missing} />
-      <PreferenceTags label={t("profile.fields.preferredRoles")} values={profile.preferredRoles} missing={missing} />
-      <PreferenceTags label={t("profile.fields.preferredCategories")} values={profile.preferredCategories} missing={missing} />
-      <PreferenceTags label={t("profile.fields.preferredWorkModes")} values={profile.preferredWorkModes.map((value) => t(`employer.workModes.${value}`))} missing={missing} />
-      <PreferenceTags label={t("profile.fields.preferredEmploymentTypes")} values={profile.preferredEmploymentTypes.map((value) => t(`employer.employmentTypes.${value}`))} missing={missing} />
     </div>
   );
 }
 
-function PreferenceValue({ label, value }: { label: string; value: string }) {
-  return <div><dt>{label}</dt><dd>{value}</dd></div>;
-}
-function PreferenceTags({ label, values, missing }: { label: string; values: string[]; missing: string }) {
+function PreferenceValue({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="preference-value-group">
-      <h3>{label}</h3>
-      {values.length ? <ul className="preference-chips">{values.map((value) => <li key={value}>{value}</li>)}</ul> : <p>{missing}</p>}
+    <div>
+      <dt>{label}</dt>
+      <dd>{value}</dd>
     </div>
   );
 }

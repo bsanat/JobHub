@@ -40,11 +40,40 @@ const sourcePresentations: Record<string, CompanyPresentation> = {
   },
 };
 
+Object.assign(sourcePresentations, {
+  "careers:kaspi": { name: "Kaspi.kz", logoUrl: "/company-logos/kaspi.png", websiteUrl: "https://kaspi.kz" },
+  "careers:halyk": sourcePresentations["halyk:careers"],
+  "careers:kolesa": sourcePresentations["kolesa:careers"],
+});
+
+// Job boards append team names to the employer ("Wolt - English"); show the brand.
+const canonicalNames: Record<string, string> = {
+  "wolt - english": "Wolt", "wolt high volume": "Wolt", "bosch group": "Bosch", "yandex": "Яндекс", "kaspi": "Kaspi.kz", "halyk": "Halyk Bank",
+};
+
 export function companyPresentationFor(job: JobSummary): CompanyPresentation {
-  return sourcePresentations[job.source.id] ?? {
-    name: job.company.name,
-    logoUrl: job.company.logoUrl,
-  };
+  const name = canonicalNames[job.company.name.trim().toLocaleLowerCase()] ?? job.company.name;
+  return sourcePresentations[job.source.id] ?? { name, logoUrl: job.company.logoUrl };
+}
+
+/** Known employers with a short description (i18n key companies.aboutCompanies.<key>) and their site. */
+const companyProfiles: Record<string, { key: string; websiteUrl: string }> = {
+  "kaspi.kz": { key: "kaspi", websiteUrl: "https://kaspi.kz" },
+  "halyk bank": { key: "halyk", websiteUrl: "https://halykbank.kz" },
+  "kolesa group": { key: "kolesa", websiteUrl: "https://kolesa.group" },
+  wolt: { key: "wolt", websiteUrl: "https://wolt.com/ru/kaz" },
+  binance: { key: "binance", websiteUrl: "https://www.binance.com" },
+  aleph: { key: "aleph", websiteUrl: "https://alephholding.com" },
+  bosch: { key: "bosch", websiteUrl: "https://www.bosch.kz" },
+  abbvie: { key: "abbvie", websiteUrl: "https://www.abbvie.com" },
+  "яндекс": { key: "yandex", websiteUrl: "https://yandex.kz/jobs" },
+  "air astana": { key: "airastana", websiteUrl: "https://airastana.com" },
+  kcell: { key: "kcell", websiteUrl: "https://kcell.kz" },
+  technodom: { key: "technodom", websiteUrl: "https://www.technodom.kz" },
+};
+
+export function companyProfileFor(name: string) {
+  return companyProfiles[name.trim().toLocaleLowerCase()];
 }
 
 const wordmarkCompanies: Record<string, { brand: string; initials: string }> = {
@@ -91,6 +120,7 @@ export function companyMarkFor(name: string, logoUrl?: string): CompanyMark {
     "bank centercredit": "bank-centercredit.svg", "qazaqstan investment corporation": "qic.svg",
     kazmunaygas: "kazmunaygas.png", kegoc: "kegoc-logo.png", "alatau city bank": "alatau-city-bank.svg",
     kazakhtelecom: "kazakhtelecom.png", "astana hub": "astana-hub.svg", sulpak: "sulpak.png",
+    wolt: "wolt.png", binance: "binance.ico", aleph: "aleph.png", bosch: "bosch.svg", "яндекс": "yandex.png", yandex: "yandex.png",
     "init ag": "init-ag.png", sfeir: "sfeir.png", "its gruppe": "its-gruppe.png", camunda: "camunda.svg", nuuenergy: "nuuenergy.webp",
   };
   return { brand: wordmarkCompanies[normalized]?.brand ?? "default", initials: "", logoUrl: assets[normalized] ? `/company-logos/${assets[normalized]}` : logoUrl };

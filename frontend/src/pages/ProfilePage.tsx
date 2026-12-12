@@ -1,23 +1,20 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  BriefcaseBusiness,
+  Check,
   ExternalLink,
-  GraduationCap,
   Link2,
-  MapPin,
   Pencil,
-  Phone,
   Plus,
   Save,
   ShieldCheck,
-  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
+import { Link as RouterLink } from "react-router-dom";
 import { z } from "zod";
 import type {
   CandidateProfile,
@@ -196,10 +193,10 @@ export function ProfilePage() {
     },
     () => toast.showToast({ tone: "error", title: t("profile.fixErrors") }),
   );
-  const startEditing = () => {
+  const startEditing = (field: EditFocus = "fullName") => {
     form.reset(toForm(profile.data!));
     setIsEditing(true);
-    requestAnimationFrame(() => form.setFocus("fullName"));
+    requestAnimationFrame(() => form.setFocus(field));
   };
   const cancelEditing = () => {
     if (
@@ -245,7 +242,7 @@ export function ProfilePage() {
                 type="button"
                 variant="primary"
                 leadingIcon={<Pencil size={17} />}
-                onClick={startEditing}
+                onClick={() => startEditing()}
               >
                 {t("profile.edit")}
               </Button>
@@ -253,7 +250,7 @@ export function ProfilePage() {
           }
         />
         {!isEditing ? (
-          <ProfileView profile={profile.data!} />
+          <ProfileView profile={profile.data!} onEdit={startEditing} />
         ) : (
           <form className="profile-form" onSubmit={submit} noValidate>
             <ProfileSection title={t("profile.sections.about")}>
@@ -680,13 +677,17 @@ function ProfileSection({
   );
 }
 
-function ProfileView({ profile }: { profile: CandidateProfile }) {
+function ProfileView({
+  profile,
+  onEdit,
+}: {
+  profile: CandidateProfile;
+  onEdit: (field?: EditFocus) => void;
+}) {
   const { t, i18n } = useTranslation();
-  const [activeSection, setActiveSection] = useState("about");
-  const empty = t("common.notProvided");
   const dateLocale = i18n.resolvedLanguage === "ru" ? "ru-RU" : "kk-KZ";
   const locale = i18n.resolvedLanguage ?? i18n.language;
-  const city = cityName(profile.cityId, locale) || profile.city || empty;
+  const city = cityName(profile.cityId, locale) || profile.city;
   const birthDate = profile.birthDate
     ? new Intl.DateTimeFormat(dateLocale, {
         dateStyle: "long",
@@ -694,122 +695,101 @@ function ProfileView({ profile }: { profile: CandidateProfile }) {
       }).format(new Date(`${profile.birthDate}T00:00:00Z`))
     : profile.birthYear
       ? t("profile.legacyBirthYearValue", { year: profile.birthYear })
-      : empty;
+      : "";
+  const add = (
+    <button type="button" className="profile-add" onClick={() => onEdit()}>
+      <Plus size={14} aria-hidden="true" />
+      {t("profile.addValue")}
+    </button>
+  );
+  const links = (
+    [
+      [t("profile.fields.github"), profile.github],
+      [t("profile.fields.linkedin"), profile.linkedin],
+      [t("profile.fields.portfolio"), profile.portfolio],
+      [t("profile.fields.website"), profile.website],
+    ] as const
+  ).filter(([, value]) => safeProfileUrl(value));
 
   return (
-    <div className="profile-view">
-      <nav className="profile-section-nav" aria-label={t("profile.tabsLabel")}>
-        {(["about", "career", "contacts"] as const).map((key) => (
-          <button
-            key={key}
-            type="button"
-            aria-pressed={activeSection === key}
-            onClick={() => setActiveSection(key)}
-          >
-            {t(`profile.tabs.${key}`)}
-          </button>
-        ))}
-      </nav>
-      <div className="profile-view-panel" hidden={activeSection !== "about"}>
-        <section
-          className="profile-overview"
-          aria-label={t("profile.sections.about")}
-        >
-          <ProfileSummaryCard
-            icon={<MapPin size={18} />}
-            label={t("profile.fields.city")}
-            value={city}
-          />
-          <ProfileSummaryCard
-            icon={<BriefcaseBusiness size={18} />}
-            label={t("profile.fields.yearsExperience")}
-            value={profile.yearsExperience?.toString() || empty}
-          />
-          <ProfileSummaryCard
-            icon={<Sparkles size={18} />}
-            label={t("profile.fields.experienceLevel")}
-            value={
-              profile.experienceLevel
-                ? t(`profile.experienceLevels.${profile.experienceLevel}`)
-                : empty
-            }
-          />
-          <ProfileSummaryCard
-            icon={<Phone size={18} />}
-            label={t("profile.fields.phone")}
-            value={
-              profile.phone ? (
-                <a href={`tel:${profile.phone}`}>
-                  {formatProfilePhone(profile.phone)}
-                </a>
-              ) : (
-                empty
-              )
-            }
-          />
-        </section>
-
+    <div className="profile-layout">
+      <article className="profile-sheet" aria-label={t("profile.sheetLabel")}>
         <ProfileSection title={t("profile.sections.about")}>
-          <div className="profile-about-layout">
-            <div className="profile-view-copy profile-view-copy--lead">
-              <h3>{t("profile.fields.about")}</h3>
-              <p>{profile.about || empty}</p>
-            </div>
-            <dl className="profile-mini-facts">
-              <ProfileFact
-                label={t("profile.fields.birthDate")}
-                value={birthDate}
-              />
-              <ProfileFact
-                label={t("profile.fields.currentPosition")}
-                value={profile.currentPosition || empty}
-              />
-            </dl>
-          </div>
+          {profile.about ? (
+            <p className="profile-sheet__lead">{profile.about}</p>
+          ) : (
+            <EmptyLine text={t("profile.empty.about")} onEdit={() => onEdit("about")} />
+          )}
+          <dl className="profile-rows">
+            <ProfileFact label={t("profile.fields.city")} value={city || add} />
+            <ProfileFact
+              label={t("profile.fields.currentPosition")}
+              value={profile.currentPosition || add}
+            />
+            <ProfileFact
+              label={t("profile.fields.yearsExperience")}
+              value={profile.yearsExperience?.toString() || add}
+            />
+            <ProfileFact
+              label={t("profile.fields.experienceLevel")}
+              value={
+                profile.experienceLevel
+                  ? t(`profile.experienceLevels.${profile.experienceLevel}`)
+                  : add
+              }
+            />
+            <ProfileFact
+              label={t("profile.fields.phone")}
+              value={
+                profile.phone ? (
+                  <a href={`tel:${profile.phone}`}>
+                    {formatProfilePhone(profile.phone)}
+                  </a>
+                ) : (
+                  add
+                )
+              }
+            />
+            <ProfileFact
+              label={t("profile.fields.birthDate")}
+              value={birthDate || add}
+            />
+          </dl>
         </ProfileSection>
-        <div className="profile-two-column profile-view-tags">
-          <ProfileSection title={t("profile.fields.skills")}>
-            <TagGroup label={t("profile.fields.skills")} values={profile.skills} empty={empty} />
-          </ProfileSection>
-          <ProfileSection title={t("profile.fields.certifications")}>
-            <TagGroup label={t("profile.fields.certifications")} values={profile.certifications} empty={empty} />
-          </ProfileSection>
-        </div>
-      </div>
-      <div className="profile-view-panel" hidden={activeSection !== "career"}>
+
+        <ProfileSection title={t("profile.fields.skills")}>
+          {profile.skills.length ? (
+            <TagList values={profile.skills} />
+          ) : (
+            <EmptyLine text={t("profile.empty.skills")} onEdit={() => onEdit("skills")} />
+          )}
+        </ProfileSection>
+
         <ProfileSection title={t("profile.sections.experience")}>
           {profile.workExperience.length ? (
             profile.workExperience.map((item) => (
               <article
-                className="profile-timeline-item"
+                className="profile-entry"
                 key={item.id ?? `${item.company}-${item.startDate}`}
               >
-                <div>
-                  <span className="profile-timeline-icon" aria-hidden="true">
-                    <BriefcaseBusiness size={17} />
-                  </span>
-                  <h3>{item.position}</h3>
-                  <p>
-                    {item.company} ·{" "}
-                    {t(`employer.employmentTypes.${item.employmentType}`)}
-                  </p>
-                </div>
-                <span>
+                <span className="profile-entry__when">
                   {item.startDate} —{" "}
                   {item.isCurrent ? t("profile.present") : item.endDate}
                 </span>
-                {item.description ? <p>{item.description}</p> : null}
-                {item.achievements ? <p>{item.achievements}</p> : null}
-                <TagGroup
-                  label={t("profile.fields.skills")}
-                  values={item.skills}
-                  empty={empty}
-                  compact
-                />
+                <div>
+                  <h3>{item.position}</h3>
+                  <p className="profile-entry__where">
+                    {item.company},{" "}
+                    {t(`employer.employmentTypes.${item.employmentType}`).toLowerCase()}
+                  </p>
+                  {item.description ? <p>{item.description}</p> : null}
+                  {item.achievements ? <p>{item.achievements}</p> : null}
+                  {item.skills.length ? <TagList values={item.skills} /> : null}
+                </div>
               </article>
             ))
           ) : (
-            <p className="section-empty">{t("profile.noExperience")}</p>
+            <EmptyLine text={t("profile.empty.experience")} onEdit={onEdit} />
           )}
         </ProfileSection>
 
@@ -817,33 +797,29 @@ function ProfileView({ profile }: { profile: CandidateProfile }) {
           {profile.education.length ? (
             profile.education.map((item) => (
               <article
-                className="profile-timeline-item"
+                className="profile-entry"
                 key={item.id ?? `${item.institution}-${item.startYear}`}
               >
-                <div>
-                  <span className="profile-timeline-icon" aria-hidden="true">
-                    <GraduationCap size={17} />
-                  </span>
-                  <h3>
-                    {item.degree}, {item.fieldOfStudy}
-                  </h3>
-                  <p>{item.institution}</p>
-                </div>
-                <span>
-                  {item.startYear} —{" "}
-                  {item.graduationYear || t("profile.present")}
+                <span className="profile-entry__when">
+                  {item.startYear} — {item.graduationYear || t("profile.present")}
                 </span>
-                {item.description ? <p>{item.description}</p> : null}
+                <div>
+                  <h3>{item.institution}</h3>
+                  <p className="profile-entry__where">
+                    {item.degree}, {item.fieldOfStudy}
+                  </p>
+                  {item.description ? <p>{item.description}</p> : null}
+                </div>
               </article>
             ))
           ) : (
-            <p className="section-empty">{t("profile.noEducation")}</p>
+            <EmptyLine text={t("profile.empty.education")} onEdit={onEdit} />
           )}
         </ProfileSection>
 
         <ProfileSection title={t("profile.sections.languages")}>
           {profile.languages.length ? (
-            <dl className="profile-compact-list">
+            <dl className="profile-rows">
               {profile.languages.map((item) => (
                 <ProfileFact
                   key={item.id ?? item.language}
@@ -853,156 +829,184 @@ function ProfileView({ profile }: { profile: CandidateProfile }) {
               ))}
             </dl>
           ) : (
-            <p className="section-empty">{t("profile.noLanguages")}</p>
+            <EmptyLine text={t("profile.empty.languages")} onEdit={onEdit} />
           )}
         </ProfileSection>
-      </div>
-      <div className="profile-view-panel" hidden={activeSection !== "contacts"}>
+
+        {profile.certifications.length ? (
+          <ProfileSection title={t("profile.fields.certifications")}>
+            <TagList values={profile.certifications} />
+          </ProfileSection>
+        ) : null}
+
         <ProfileSection title={t("profile.sections.linksPrivacy")}>
-          <div className="profile-link-list profile-link-list--compact">
+          {links.length ? (
+            <div className="profile-link-list">
+              {links.map(([label, value]) => (
+                <SafeProfileLink key={label} label={label} value={value} />
+              ))}
+            </div>
+          ) : (
+            <EmptyLine text={t("profile.empty.links")} onEdit={onEdit} />
+          )}
+          <ul className="profile-privacy">
             {(
               [
-                [t("profile.fields.github"), profile.github],
-                [t("profile.fields.linkedin"), profile.linkedin],
-                [t("profile.fields.portfolio"), profile.portfolio],
-                [t("profile.fields.website"), profile.website],
+                ["allowEmployerContact", profile.allowEmployerContact],
+                ["showProfileToEmployers", profile.showProfileToEmployers],
+                ["showSalaryExpectations", profile.showSalaryExpectations],
               ] as const
-            ).map(([label, value]) => (
-              <SafeProfileLink
-                key={label}
-                label={label}
-                value={value}
-                empty={empty}
-              />
+            ).map(([key, enabled]) => (
+              <li key={key} data-enabled={enabled}>
+                <ShieldCheck size={15} aria-hidden="true" />
+                <span>{t(`profile.fields.${key}`)}</span>
+                <strong>{t(enabled ? "common.yes" : "common.no")}</strong>
+              </li>
             ))}
-          </div>
-          <dl className="profile-privacy-pills">
-            <ProfileFact
-              icon={<ShieldCheck size={15} />}
-              label={t("profile.fields.allowEmployerContact")}
-              value={t(
-                profile.allowEmployerContact ? "common.yes" : "common.no",
-              )}
-            />
-            <ProfileFact
-              icon={<ShieldCheck size={15} />}
-              label={t("profile.fields.showProfileToEmployers")}
-              value={t(
-                profile.showProfileToEmployers ? "common.yes" : "common.no",
-              )}
-            />
-            <ProfileFact
-              icon={<ShieldCheck size={15} />}
-              label={t("profile.fields.showSalaryExpectations")}
-              value={t(
-                profile.showSalaryExpectations ? "common.yes" : "common.no",
-              )}
-            />
-          </dl>
+          </ul>
         </ProfileSection>
-      </div>
+      </article>
+      <ProfileNextSteps profile={profile} onEdit={onEdit} />
     </div>
   );
 }
 
-function ProfileSummaryCard({
-  icon,
-  label,
-  value,
+const completionItems = [
+  "desired_position",
+  "location",
+  "work_experience",
+  "skills",
+  "education",
+  "preferred_work_mode",
+  "desired_salary",
+  "resume",
+] as const;
+
+// Fields edited outside the profile form link to their own page.
+const completionTargets: Partial<Record<(typeof completionItems)[number], string>> = {
+  preferred_work_mode: "/preferences",
+  desired_salary: "/preferences",
+  resume: "/resume",
+};
+
+type EditFocus = "fullName" | "about" | "skills" | "desiredPosition";
+
+const completionFocus: Partial<Record<(typeof completionItems)[number], EditFocus>> = {
+  desired_position: "desiredPosition",
+  skills: "skills",
+};
+
+function ProfileNextSteps({
+  profile,
+  onEdit,
 }: {
-  icon: React.ReactNode;
-  label: string;
-  value: React.ReactNode;
+  profile: CandidateProfile;
+  onEdit: (field?: EditFocus) => void;
 }) {
+  const { t } = useTranslation();
+  const missing = new Set(profile.completion.missing);
+  const done = completionItems.length - completionItems.filter((item) => missing.has(item)).length;
+  const todo = completionItems.filter((item) => missing.has(item));
+
   return (
-    <div className="profile-summary-card">
-      <span aria-hidden="true">{icon}</span>
-      <div>
-        <span>{label}</span>
-        <strong>{value}</strong>
-      </div>
+    <aside className="profile-next" aria-labelledby="profile-next-title">
+      <h2 id="profile-next-title">
+        {todo.length ? t("profile.next.title") : t("profile.next.doneTitle")}
+      </h2>
+      <p>
+        {todo.length
+          ? t("profile.next.description", { done, total: completionItems.length })
+          : t("profile.next.doneDescription")}
+      </p>
+      <ol className="profile-next__list">
+        {completionItems.map((item) => {
+          const complete = !missing.has(item);
+          const target = completionTargets[item];
+          const label = t(`profile.next.items.${item}`);
+          return (
+            <li key={item} data-complete={complete}>
+              <span className="profile-next__mark" aria-hidden="true">
+                {complete ? <Check size={13} strokeWidth={3} /> : null}
+              </span>
+              {complete ? (
+                <span>{label}</span>
+              ) : target ? (
+                <RouterLink to={target}>{label}</RouterLink>
+              ) : (
+                <button type="button" onClick={() => onEdit(completionFocus[item])}>
+                  {label}
+                </button>
+              )}
+              <span className="visually-hidden">
+                {complete ? t("profile.next.complete") : t("profile.next.missing")}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      {!todo.length ? (
+        <RouterLink className="ui-button ui-button--primary ui-button--md" to="/jobs">
+          {t("profile.next.findJobs")}
+        </RouterLink>
+      ) : null}
+    </aside>
+  );
+}
+
+function EmptyLine({ text, onEdit }: { text: string; onEdit: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <div className="profile-empty-line">
+      <p>{text}</p>
+      <button type="button" className="profile-add" onClick={onEdit}>
+        <Plus size={14} aria-hidden="true" />
+        {t("profile.addValue")}
+      </button>
     </div>
+  );
+}
+
+function TagList({ values }: { values: string[] }) {
+  return (
+    <ul className="profile-taglist">
+      {values.map((value) => (
+        <li key={value}>{value}</li>
+      ))}
+    </ul>
   );
 }
 
 function ProfileFact({
-  icon,
   label,
   value,
 }: {
-  icon?: React.ReactNode;
   label: string;
   value: React.ReactNode;
 }) {
   return (
     <div>
-      {icon ? <span aria-hidden="true">{icon}</span> : null}
       <dt>{label}</dt>
       <dd>{value}</dd>
     </div>
   );
 }
 
-function TagGroup({
-  label,
-  values,
-  empty,
-  compact = false,
-}: {
-  label: string;
-  values: string[];
-  empty: string;
-  compact?: boolean;
-}) {
-  return (
-    <div
-      className={
-        compact ? "profile-tags profile-tags--compact" : "profile-tags"
-      }
-    >
-      <h3>{label}</h3>
-      {values.length ? (
-        <ul>
-          {values.map((value) => (
-            <li key={value}>{value}</li>
-          ))}
-        </ul>
-      ) : (
-        <p>{empty}</p>
-      )}
-    </div>
-  );
-}
-
-function SafeProfileLink({
-  label,
-  value,
-  empty,
-}: {
-  label: string;
-  value?: string;
-  empty: string;
-}) {
+function SafeProfileLink({ label, value }: { label: string; value?: string }) {
   const { t } = useTranslation();
   const href = safeProfileUrl(value);
+  if (!href) return null;
   return (
-    <div>
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={`${label}. ${t("profile.opensNewTab")}`}
+    >
+      <Link2 size={15} aria-hidden="true" />
       <span>{label}</span>
-      {href ? (
-        <a
-          href={href}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`${label}. ${t("profile.opensNewTab")}`}
-        >
-          <Link2 size={15} aria-hidden="true" />
-          <span>{value}</span>
-          <ExternalLink size={15} aria-hidden="true" />
-        </a>
-      ) : (
-        <strong>{value || empty}</strong>
-      )}
-    </div>
+      <span className="profile-link-list__url">{value}</span>
+      <ExternalLink size={15} aria-hidden="true" />
+    </a>
   );
 }
 

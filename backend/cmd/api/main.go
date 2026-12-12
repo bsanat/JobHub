@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/gin-gonic/gin"
+	"jobhub-ai/backend/internal/admin"
 	"jobhub-ai/backend/internal/auth"
 	"jobhub-ai/backend/internal/candidates"
 	"jobhub-ai/backend/internal/companies"
@@ -45,6 +46,9 @@ func run(logger *slog.Logger) error {
 		return err
 	}
 	defer pool.Close()
+	if err := startAggregator(ctx, pool, logger); err != nil {
+		logger.Error("vacancy aggregator disabled", "error", err)
+	}
 	if err := startTelegramPublisher(ctx, pool, logger); err != nil {
 		logger.Error("Telegram publisher disabled", "error", err)
 	}
@@ -57,6 +61,9 @@ func run(logger *slog.Logger) error {
 		}
 		authService.SetOAuthVerifier(oauthVerifier)
 		authService.SetEmailVerifier(oauthVerifier)
+	} else if cfg.Environment == "development" && config.ValidateLocalPOCDatabase(cfg.Environment, cfg.DatabaseURL) == nil {
+		logger.Warn("Neon Auth is not configured: local registration accepts emails without verification")
+		authService.SetEmailVerifier(auth.LocalEmailVerifier{})
 	}
 	var resumeFiles candidates.FileStore
 	if os.Getenv("AWS_ENDPOINT_URL_S3") != "" {
@@ -74,7 +81,7 @@ func run(logger *slog.Logger) error {
 	}
 	candidateService := candidates.NewService(candidates.NewPostgresStore(pool), resumeFiles)
 	companyStore := companies.NewPostgresStore(pool, cfg.Environment == "production")
-	router := handlers.NewRouter(services.NewHealthService(pool), logger, cfg.FrontendOrigin, jobStore, authService, candidateService, companyStore, cfg.Environment)
+	router := handlers.NewRouter(services.NewHealthService(pool), logger, cfg.FrontendOrigin, jobStore, authService, candidateService, companyStore, admin.NewPostgresStore(pool), cfg.Environment)
 	if err := registerTelegramWebhook(router, pool, logger); err != nil {
 		logger.Error("Telegram webhook disabled", "error", err)
 	}

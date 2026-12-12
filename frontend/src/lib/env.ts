@@ -5,7 +5,8 @@ const browserEnvSchema = z.object({
     import.meta.env.PROD ? "/api/v1" : "http://localhost:8080/api/v1",
   ),
   VITE_USE_MOCKS: z.enum(["true", "false"]).default(import.meta.env.PROD ? "false" : "true"),
-  VITE_NEON_AUTH_URL: z.string().url().optional(),
+  // An empty value copied from .env.example means "not configured".
+  VITE_NEON_AUTH_URL: z.preprocess((value) => value || undefined, z.string().url().optional()),
 });
 
 const parsedEnv = browserEnvSchema.parse({

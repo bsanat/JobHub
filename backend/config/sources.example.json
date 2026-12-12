@@ -1,0 +1,174 @@
+{
+  "hh": {
+    "enabled": true,
+    "queries": [
+      ""
+    ],
+    "max_pages": 5,
+    "max_requests": 40,
+    "period_days": 14
+  },
+  "greenhouse": [
+    {
+      "company": "wolt",
+      "display_name": "Wolt",
+      "kazakhstan_only": true
+    },
+    {
+      "company": "w-high-volume",
+      "display_name": "Wolt",
+      "kazakhstan_only": true
+    },
+    {
+      "company": "binance",
+      "display_name": "Binance",
+      "kazakhstan_only": true
+    }
+  ],
+  "lever": [
+    {
+      "company": "aleph",
+      "display_name": "Aleph",
+      "kazakhstan_only": true
+    }
+  ],
+  "smartrecruiters": [
+    {
+      "company": "BoschGroup",
+      "display_name": "Bosch",
+      "country": "kz"
+    },
+    {
+      "company": "AbbVie",
+      "display_name": "AbbVie",
+      "country": "kz"
+    }
+  ],
+  "careers": [
+    {
+      "slug": "yandex",
+      "company": "Яндекс",
+      "listing_urls": [
+        "https://yandex.kz/jobs/vacancies"
+      ],
+      "link_pattern": "^/jobs/vacancies/[a-z0-9_-]+-[0-9]+$",
+      "max_details": 40,
+      "kazakhstan_only": true
+    },
+    {
+      "slug": "kaspi",
+      "company": "Kaspi.kz",
+      "listing_urls": [],
+      "sitemap_urls": [
+        "https://job.kaspi.kz/sitemap/vacancies.xml"
+      ],
+      "link_pattern": "^/vacancy/[a-z0-9-]+$",
+      "max_details": 60,
+      "default_city": "almaty"
+    }
+  ],
+  "static_careers": [
+    {
+      "slug": "kolesa",
+      "company": "Kolesa Group",
+      "listing_url": "https://kolesa.group/career/job",
+      "detail_prefix": "/career/job/",
+      "mode": "kolesa",
+      "max_requests": 60
+    },
+    {
+      "slug": "halyk",
+      "company": "Halyk Bank",
+      "listing_url": "https://halykbank.kz/about/career/vacancies",
+      "detail_prefix": "/about/career/vacancies-inner/",
+      "mode": "halyk",
+      "max_requests": 100
+    }
+  ],
+  "telegram_channels": [
+    {
+      "channel": "workitkz",
+      "title": "IT Вакансии Казахстан",
+      "max_pages": 3
+    },
+    {
+      "channel": "itworkkz",
+      "title": "IT Work KZ",
+      "max_pages": 3
+    },
+    {
+      "channel": "jobkz_1",
+      "title": "JobKZ",
+      "max_pages": 3
+    },
+    {
+      "channel": "almaty_rabota",
+      "title": "Алматы работа",
+      "max_pages": 3,
+      "city": "almaty"
+    },
+    {
+      "channel": "almatyrabota1",
+      "title": "Алматы Работа. Вакансии",
+      "max_pages": 3,
+      "city": "almaty"
+    },
+    {
+      "channel": "vakansii_almatye",
+      "title": "Вакансии Алматы",
+      "max_pages": 3,
+      "city": "almaty"
+    },
+    {
+      "channel": "astana_job_vakansii",
+      "title": "Работа в Астане",
+      "max_pages": 3,
+      "city": "astana"
+    },
+    {
+      "channel": "rabota_astana",
+      "title": "Работа Астана",
+      "max_pages": 3,
+      "city": "astana"
+    },
+    {
+      "channel": "astana_rabota",
+      "title": "Астана работа",
+      "max_pages": 2,
+      "city": "astana"
+    },
+    {
+      "channel": "vacankz1",
+      "title": "Вакансии Казахстан",
+      "max_pages": 2
+    },
+    {
+      "channel": "zhumys_vakansiiu",
+      "title": "Жұмыс вакансиялары",
+      "max_pages": 3
+    },
+    {
+      "channel": "rabotaaktau",
+      "title": "Работа Актау",
+      "max_pages": 3,
+      "city": "aktau"
+    },
+    {
+      "channel": "vakansii_oskemen",
+      "title": "Вакансии Усть-Каменогорск",
+      "max_pages": 3,
+      "city": "oskemen"
+    },
+    {
+      "channel": "rabotavturkestane",
+      "title": "Работа в Туркестане",
+      "max_pages": 2,
+      "city": "turkistan"
+    },
+    {
+      "channel": "kokshetauwork",
+      "title": "Работа Кокшетау",
+      "max_pages": 2
+    }
+  ]
+}

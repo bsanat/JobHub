@@ -17,6 +17,7 @@ func NewRouter(health HealthChecker, logger *slog.Logger, origin string, extras 
 	var authService auth.Service
 	var candidateService *candidates.Service
 	var companyStore companies.Store
+	var adminStore AdminStore
 	environment := "development"
 	for _, extra := range extras {
 		if value, ok := extra.(jobs.Reader); ok {
@@ -30,6 +31,9 @@ func NewRouter(health HealthChecker, logger *slog.Logger, origin string, extras 
 		}
 		if value, ok := extra.(*candidates.Service); ok {
 			candidateService = value
+		}
+		if value, ok := extra.(AdminStore); ok {
+			adminStore = value
 		}
 		if value, ok := extra.(companies.Store); ok {
 			companyStore = value
@@ -66,6 +70,9 @@ func NewRouter(health HealthChecker, logger *slog.Logger, origin string, extras 
 	}
 	if authService != nil && candidateService != nil {
 		RegisterCandidateRoutes(router, candidateService, authService, logger, origin)
+	}
+	if authService != nil && adminStore != nil {
+		RegisterAdminRoutes(router, adminStore, authService, logger, origin)
 	}
 	if companyStore != nil {
 		RegisterCompanyRoutes(router, companyStore, authService, logger, origin)

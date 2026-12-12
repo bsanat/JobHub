@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, FileText, RefreshCw, UserRound } from "lucide-react";
+import { Download, RefreshCw, UserRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
 import type { ApplicationStatus } from "../api/models/candidate";
@@ -133,7 +133,7 @@ export function EmployerApplicantsPage() {
                   </span>
                   <div>
                     <h2>{app.candidateName}</h2>
-                    <p>{app.candidatePosition || t("common.notProvided")}</p>
+                    {app.candidatePosition ? <p>{app.candidatePosition}</p> : null}
                     <Link
                       className="text-link"
                       to={`/employer/vacancies/${app.jobId}/applicants`}
@@ -149,12 +149,12 @@ export function EmployerApplicantsPage() {
                   <Button
                     size="sm"
                     variant="secondary"
+                    className="applicant-row__resume"
                     leadingIcon={<Download size={15} />}
                     onClick={() =>
                       void download(app.id, app.resume.originalFilename)
                     }
                   >
-                    <FileText size={15} />
                     {app.resume.originalFilename}
                   </Button>
                 </div>

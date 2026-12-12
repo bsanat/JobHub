@@ -17,6 +17,9 @@ export function CandidateIdentityHeader({
 }: CandidateIdentityHeaderProps) {
   const { t, i18n } = useTranslation();
   const city = cityName(profile.cityId, i18n.language) || profile.city;
+  // The backend scores eight profile items; one segment per item.
+  const segments = 8;
+  const filled = segments - Math.min(profile.completion.missing.length, segments);
   const position =
     profile.desiredPosition ||
     profile.currentPosition ||
@@ -41,14 +44,18 @@ export function CandidateIdentityHeader({
         {actions}
         <div
           className="profile-completion"
+          role="img"
           aria-label={t("profile.completionLabel", {
             value: profile.completion.percentage,
           })}
         >
-          <strong>{profile.completion.percentage}%</strong>
-          <span>{t("profile.complete")}</span>
-          <div aria-hidden="true">
-            <span style={{ width: `${profile.completion.percentage}%` }} />
+          <span>
+            <strong>{profile.completion.percentage}%</strong> {t("profile.complete")}
+          </span>
+          <div className="profile-completion__segments" aria-hidden="true">
+            {Array.from({ length: segments }, (_, index) => (
+              <span key={index} data-filled={index < filled} />
+            ))}
           </div>
         </div>
       </div>

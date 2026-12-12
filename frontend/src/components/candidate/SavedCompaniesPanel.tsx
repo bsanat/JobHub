@@ -59,6 +59,11 @@ export function SavedCompaniesPanel() {
         <EmptyState
           title={t("savedCompanies.emptyTitle")}
           description={t("savedCompanies.emptyDescription")}
+          secondary={
+            <Link className="ui-button ui-button--primary ui-button--md" to="/companies">
+              {t("savedCompanies.browse")}
+            </Link>
+          }
         />
       ) : null}
       {companies.data?.length ? (

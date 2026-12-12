@@ -1,14 +1,13 @@
 import { LogOut } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { useAuth } from "../../app/authContext";
 import { Button } from "../ui/Button";
 
 export function CandidateAccountSection() {
   const { t } = useTranslation();
   const auth = useAuth();
-  const navigate = useNavigate();
   const location = useLocation();
   const [logoutPending, setLogoutPending] = useState(false);
   const [logoutError, setLogoutError] = useState("");
@@ -25,7 +24,6 @@ export function CandidateAccountSection() {
     setLogoutPending(true);
     try {
       await auth.logout();
-      navigate("/");
     } catch {
       setLogoutError(t("auth.logoutError"));
       setLogoutPending(false);

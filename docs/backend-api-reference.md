@@ -76,6 +76,19 @@ All employer endpoints require `employer`; mutations require trusted origin and 
 | `GET` | `/employer/applications/:id/resume` | none | Resume file for application | `employerResumeContent` |
 | `PATCH` | `/employer/applications/:id` | status excluding `sent` and `withdrawn` | Updates application status | `UpdateEmployerApplicationStatus` |
 
+## Admin moderation endpoints
+
+All admin endpoints require `admin`; mutations require trusted origin and CSRF. Every change is
+written to `jobhub.admin_audit_events` in the same transaction.
+
+| Method | Path | Request | Response/data change | Source |
+| --- | --- | --- | --- | --- |
+| `GET` | `/admin/jobs?moderation_status=` | optional `pending`, `approved`, `rejected` | JobHub-native vacancies, pending first | `admin.go`, `ListModerationJobs` |
+| `PATCH` | `/admin/jobs/:id/moderation` | `status` (`pending`, `approved`, `rejected`), optional `reason` | Sets `jobs.moderation_status`; non-approved jobs leave the public catalog | `SetJobModeration` |
+| `GET` | `/admin/companies` | none | Companies with an owner account | `ListModerationCompanies` |
+| `PATCH` | `/admin/companies/:id/status` | `status` (`active`, `suspended`), optional `reason` | Sets `companies.status`; suspended companies' jobs leave the catalog | `SetCompanyStatus` |
+| `GET` | `/admin/audit-events` | none | Last 100 admin actions | `ListAuditEvents` |
+
 ## Internal publisher endpoint
 
 | Method | Path | Auth | Behavior |

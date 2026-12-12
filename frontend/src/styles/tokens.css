@@ -3,17 +3,17 @@
 
   --color-primary: #1769e0;
   --color-primary-hover: #0f56bf;
-  --color-primary-soft: #eaf2fd;
+  --color-primary-soft: #eef4fe;
   --color-accent: #f59e0b;
   --color-accent-soft: #fff7e6;
-  --color-background: #f7f8fa;
+  --color-background: #f4f6fa;
   --color-surface: #ffffff;
   --color-surface-elevated: #ffffff;
-  --color-border: #e5e7eb;
-  --color-border-strong: #cbd2dc;
-  --color-text-primary: #111827;
-  --color-text-secondary: #4b5563;
-  --color-text-muted: #6b7280;
+  --color-border: #e4e8ef;
+  --color-border-strong: #cfd6e2;
+  --color-text-primary: #0f172a;
+  --color-text-secondary: #475569;
+  --color-text-muted: #64748b;
   --color-success: #15803d;
   --color-success-soft: #ecf8f0;
   --color-warning: #9a5807;
@@ -22,17 +22,20 @@
   --color-error-soft: #fef2f2;
   --color-error-border: #fecaca;
   --color-focus: #1769e0;
-  --color-overlay: rgb(17 24 39 / 52%);
+  --color-overlay: rgb(15 23 42 / 48%);
+  --gradient-hero: radial-gradient(60rem 30rem at 85% -10%, #dce9fd 0%, transparent 60%), radial-gradient(40rem 24rem at -10% 20%, #fff3dc 0%, transparent 55%);
 
-  --font-display: "Source Sans 3 Variable", "Arial", sans-serif;
-  --font-body: "Source Sans 3 Variable", "Arial", sans-serif;
+  --font-display: "Manrope Variable", "Segoe UI", "Arial", sans-serif;
+  --font-body: "Manrope Variable", "Segoe UI", "Arial", sans-serif;
 
   --text-12: 0.75rem;
+  --text-13: 0.8125rem;
   --text-14: 0.875rem;
   --text-16: 1rem;
   --text-18: 1.125rem;
   --text-20: 1.25rem;
   --text-24: 1.5rem;
+  --text-28: 1.75rem;
   --text-32: 2rem;
   --text-40: 2.5rem;
 
@@ -42,24 +45,28 @@
   --space-4: 1rem;
   --space-5: 1.25rem;
   --space-6: 1.5rem;
+  --space-7: 1.75rem;
   --space-8: 2rem;
   --space-10: 2.5rem;
   --space-12: 3rem;
   --space-16: 4rem;
 
-  --radius-sm: 0.5rem;
-  --radius-md: 0.75rem;
-  --radius-lg: 1rem;
+  --radius-sm: 0.625rem;
+  --radius-md: 1rem;
+  --radius-lg: 1.25rem;
+  --radius-xl: 1.75rem;
   --radius-full: 999px;
 
-  --shadow-raised: 0 8px 24px rgb(17 24 39 / 7%);
-  --shadow-overlay: 0 20px 56px rgb(17 24 39 / 18%);
+  --shadow-sm: 0 1px 2px rgb(15 23 42 / 5%);
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 4%), 0 2px 8px rgb(15 23 42 / 4%);
+  --shadow-raised: 0 2px 4px rgb(15 23 42 / 4%), 0 12px 32px rgb(15 23 42 / 8%);
+  --shadow-overlay: 0 24px 64px rgb(15 23 42 / 18%);
   --transition-fast: 150ms ease;
   --transition-base: 200ms ease;
 
   --container-wide: 90rem;
   --container-page: 73.75rem;
   --container-reading: 45rem;
-  --header-height: 4rem;
+  --header-height: 4.5rem;
   --control-height: 3rem;
 }

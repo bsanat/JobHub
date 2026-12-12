@@ -32,7 +32,7 @@ type Client struct {
 }
 
 func New(cfg Config, maxRequests, maxJobs int, client *http.Client) (*Client, error) {
-	if strings.TrimSpace(cfg.Source) == "" || strings.TrimSpace(cfg.ListingURL) == "" || maxRequests < 1 || maxRequests > 60 || maxJobs < 1 || maxJobs > 200 || (cfg.LocationMode != "" && cfg.LocationMode != "technodom" && cfg.LocationMode != "kolesa" && cfg.LocationMode != "bcc" && cfg.LocationMode != "sulpak" && cfg.LocationMode != "magnum" && cfg.LocationMode != "qic" && cfg.LocationMode != "alatau" && cfg.LocationMode != "qsamruk" && cfg.LocationMode != "astanahub") || (cfg.LocationMode == "qsamruk" && cfg.EmployerPath == "") {
+	if strings.TrimSpace(cfg.Source) == "" || strings.TrimSpace(cfg.ListingURL) == "" || maxRequests < 1 || maxRequests > 100 || maxJobs < 1 || maxJobs > 200 || (cfg.LocationMode != "" && cfg.LocationMode != "technodom" && cfg.LocationMode != "kolesa" && cfg.LocationMode != "bcc" && cfg.LocationMode != "sulpak" && cfg.LocationMode != "magnum" && cfg.LocationMode != "qic" && cfg.LocationMode != "alatau" && cfg.LocationMode != "qsamruk" && cfg.LocationMode != "astanahub" && cfg.LocationMode != "halyk") || (cfg.LocationMode == "qsamruk" && cfg.EmployerPath == "") {
 		return nil, providers.Failure("INVALID_BUDGET")
 	}
 	if client == nil {
@@ -147,8 +147,20 @@ func detailLinks(body []byte, listing, prefix, mode string) []string {
 	if e == nil {
 		walk(doc)
 	}
+	if mode == "kolesa" {
+		// The Kolesa listing renders links in the browser; the vacancy slugs are in its Nuxt payload.
+		for _, m := range kolesaSlug.FindAllStringSubmatch(string(body), -1) {
+			raw := base.ResolveReference(&url.URL{Path: prefix + m[1]}).String()
+			if !seen[raw] {
+				seen[raw] = true
+				out = append(out, raw)
+			}
+		}
+	}
 	return out
 }
+
+var kolesaSlug = regexp.MustCompile(`"([a-z0-9]+(?:-[a-z0-9]+)*-[0-9]{6,})"`)
 
 var bccDetailPath = regexp.MustCompile(`^/en/career/[0-9]+/?$`)
 var qicDetailPath = regexp.MustCompile(`^/vakansii/[0-9]+/?$`)
@@ -208,6 +220,9 @@ func normalize(cfg Config, raw string, body []byte) (jobs.ImportedJob, bool) {
 	}
 	if cfg.LocationMode == "magnum" {
 		loc, desc, salary = magnumVacancyContent(doc)
+	}
+	if cfg.LocationMode == "halyk" {
+		loc, desc = halykVacancyContent(doc)
 	}
 	if cfg.LocationMode == "qic" {
 		loc, desc = qicVacancyContent(doc)
@@ -341,6 +356,54 @@ func qicVacancyContent(doc *html.Node) (string, string) {
 	}
 	walk(doc, false)
 	return strings.TrimSpace(city), strings.TrimSpace(description)
+}
+
+// halykVacancyContent reads the city above the h1 and the duties, requirements
+// and conditions blocks, leaving out the page menu and the reply form.
+func halykVacancyContent(doc *html.Node) (string, string) {
+	var city string
+	var parts []string
+	var walk func(*html.Node)
+	walk = func(n *html.Node) {
+		if n.Type == html.ElementNode {
+			if n.Data == "h1" && city == "" {
+				for prev := n.PrevSibling; prev != nil; prev = prev.PrevSibling {
+					if prev.Type == html.ElementNode {
+						city = nodeText(prev)
+						break
+					}
+				}
+			}
+			if hasClassToken(n, "vacanices-inner-cie-item") {
+				var heading string
+				var body strings.Builder
+				for ch := n.FirstChild; ch != nil; ch = ch.NextSibling {
+					switch {
+					case ch.Type == html.ElementNode && ch.Data == "h5":
+						heading = nodeText(ch)
+					case ch.Type == html.ElementNode && ch.Data == "br":
+						body.WriteByte('\n')
+					default:
+						body.WriteString(nodeText(ch))
+					}
+				}
+				part := strings.TrimSpace(body.String())
+				if heading != "" {
+					part = "## " + strings.TrimSuffix(heading, ":") + "\n" + part
+				}
+				parts = append(parts, part)
+				return
+			}
+		}
+		for ch := n.FirstChild; ch != nil; ch = ch.NextSibling {
+			walk(ch)
+		}
+	}
+	walk(doc)
+	if locations.Normalize(city) == "" {
+		city = ""
+	}
+	return city, strings.Join(parts, "\n\n")
 }
 
 func formattedContent(root *html.Node) string {
