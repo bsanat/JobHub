@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { EmployerStats } from "../components/growth/EmployerGrowth";
 import { ArrowRight, Building2, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -130,6 +131,7 @@ export function EmployerPage() {
             <ArrowRight size={17} aria-hidden="true" />
           </Link>
         </div>
+        <EmployerStats />
       </section>
     </EmployerWorkspaceLayout>
   );

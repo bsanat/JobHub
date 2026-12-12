@@ -11,6 +11,7 @@ import "./styles/marketplace.css";
 import "./styles/workspace.css";
 import "./styles/redesign.css";
 import "./styles/landing.css";
+import "./styles/growth.css";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

@@ -67,6 +67,7 @@ type Job struct {
 	PublicationStatus   string
 	ModerationStatus    string
 	FirstSeenAt         time.Time
+	Promoted            bool
 	LastSeenAt          time.Time
 	LastSyncedAt        time.Time
 	ExternalPublishedAt *time.Time

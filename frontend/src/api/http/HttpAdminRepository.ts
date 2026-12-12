@@ -25,7 +25,7 @@ export interface AdminCompany {
 export interface AdminAuditEvent {
   id: string;
   adminName: string;
-  action: "job_moderation" | "company_status";
+  action: "job_moderation" | "company_status" | "job_report" | "job_promotion";
   targetLabel: string;
   previousValue: string;
   newValue: string;

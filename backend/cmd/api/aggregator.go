@@ -15,7 +15,7 @@ import (
 // startAggregator collects new vacancies from every configured source on a
 // timer, so the site fills itself without a manual import.
 // AGGREGATE_CONFIG names the sources file; AGGREGATE_INTERVAL (e.g. 2h) the period.
-func startAggregator(ctx context.Context, pool *pgxpool.Pool, logger *slog.Logger) error {
+func startAggregator(ctx context.Context, pool *pgxpool.Pool, logger *slog.Logger, afterRun func(context.Context)) error {
 	path := strings.TrimSpace(os.Getenv("AGGREGATE_CONFIG"))
 	if path == "" {
 		return nil
@@ -53,6 +53,9 @@ func startAggregator(ctx context.Context, pool *pgxpool.Pool, logger *slog.Logge
 				logger.Error("vacancy aggregation failed", "error", err)
 			} else {
 				logger.Info("vacancy aggregation finished", "duration", time.Since(started).Round(time.Second).String(), "sources", len(result["sources"].([]map[string]any)), "dedupe", result["dedupe"])
+			}
+			if afterRun != nil {
+				afterRun(ctx)
 			}
 			timer.Reset(interval)
 		}

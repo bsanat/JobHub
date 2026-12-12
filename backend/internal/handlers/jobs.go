@@ -101,6 +101,7 @@ type jobCardDTO struct {
 	SalaryVisible  bool       `json:"salary_visible"`
 	PostedAt       *time.Time `json:"posted_at,omitempty"`
 	FirstSeenAt    *time.Time `json:"first_seen_at,omitempty"`
+	Promoted       bool       `json:"promoted,omitempty"`
 	Source         sourceDTO  `json:"source"`
 }
 
@@ -161,6 +162,7 @@ func mapJobCard(job jobs.Job) jobCardDTO {
 	if !job.FirstSeenAt.IsZero() {
 		result.FirstSeenAt = &job.FirstSeenAt
 	}
+	result.Promoted = job.Promoted
 	if job.Source == "jobhub" && !job.SalaryVisible {
 		result.SalaryRaw, result.SalaryMin, result.SalaryMax, result.SalaryCurrency, result.SalaryPeriod = "", nil, nil, "", ""
 	}

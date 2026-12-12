@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { repositories } from "../api/repositories";
+import { CompanyClaim } from "../components/growth/EmployerGrowth";
 import type { Company, CompanyProfileInput } from "../api/models/company";
 import { useAuth } from "../app/authContext";
 import { EmployerWorkspaceLayout } from "../components/employer/EmployerWorkspaceLayout";
@@ -63,7 +64,10 @@ export function EmployerCompanyPage() {
               onFinish={finishEditing}
             />
           ) : (
-            <CompanyView company={company.data} />
+            <>
+              <CompanyView company={company.data} />
+              <CompanyClaim verified={company.data.verified} website={company.data.websiteUrl} />
+            </>
           )
         ) : null}
       </section>

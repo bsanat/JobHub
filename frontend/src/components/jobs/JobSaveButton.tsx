@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { JobSummary } from "../../api/models/job";
 import type { SavedJob } from "../../api/models/candidate";
+import { growthRepository } from "../../api/http/HttpGrowthRepository";
 import { repositories } from "../../api/repositories";
 import { useAuth } from "../../app/authContext";
 import { useToast } from "../ui/useToast";
@@ -63,8 +64,10 @@ export function JobSaveButton({
       client.setQueryData(["saved-jobs"], context?.previous);
       toast.showToast({ tone: "error", title: t("saved.error") });
     },
-    onSuccess: (_data, saving) =>
-      toast.showToast({ title: t(saving ? "saved.added" : "saved.removed") }),
+    onSuccess: (_data, saving) => {
+      if (saving) growthRepository.track(job.id, "save");
+      toast.showToast({ title: t(saving ? "saved.added" : "saved.removed") });
+    },
     onSettled: () =>
       void client.invalidateQueries({ queryKey: ["saved-jobs"] }),
   });

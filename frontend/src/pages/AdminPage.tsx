@@ -11,8 +11,9 @@ import { EmptyState, ErrorState, Skeleton } from "../components/ui/Feedback";
 import { Tabs } from "../components/ui/Navigation";
 import { useToast } from "../components/ui/useToast";
 import { SiteShell } from "../layouts/SiteShell";
+import { PromoteButtons, ReportsPanel, SourcesPanel } from "../components/growth/AdminGrowthPanels";
 
-type Tab = "jobs" | "companies" | "audit";
+type Tab = "jobs" | "reports" | "sources" | "companies" | "audit";
 const statusTone = { pending: "warning", approved: "success", rejected: "error", active: "success", inactive: "neutral", suspended: "error" } as const;
 
 export function AdminPage() {
@@ -45,7 +46,11 @@ export function AdminPage() {
     },
     onError: () => toast.showToast({ tone: "error", title: t("admin.updateError") }),
   });
-  const valueLabel = (action: string, value: string) => t(action === "job_moderation" ? `admin.filters.${value}` : `admin.companyStatus.${value}`, { defaultValue: value });
+  const valueLabel = (action: string, value: string) => {
+    if (action === "job_report") return t(`admin.reports.resolution.${value}`, { defaultValue: value });
+    if (action === "job_promotion") return value ? t("admin.promotion.days", { count: Number.parseInt(value, 10) || 0 }) : "—";
+    return t(action === "job_moderation" ? `admin.filters.${value}` : `admin.companyStatus.${value}`, { defaultValue: value });
+  };
   const busy = (id: string) => change.isPending && change.variables?.id === id;
 
   return (
@@ -61,6 +66,8 @@ export function AdminPage() {
         </header>
         <Tabs label={t("admin.title")} activeId={tab} onChange={(id) => setTab(id as Tab)} tabs={[
           { id: "jobs", label: t("admin.tabs.jobs") },
+          { id: "reports", label: t("admin.tabs.reports") },
+          { id: "sources", label: t("admin.tabs.sources") },
           { id: "companies", label: t("admin.tabs.companies") },
           { id: "audit", label: t("admin.tabs.audit") },
         ]} />
@@ -91,6 +98,7 @@ export function AdminPage() {
                       {job.moderationStatus !== "approved" ? <Button size="sm" isLoading={busy(job.id)} onClick={() => change.mutate({ kind: "job", id: job.id, status: "approved" })}><CheckCircle2 size={16} />{t("admin.approve")}</Button> : null}
                       {job.moderationStatus !== "rejected" ? <Button size="sm" variant="danger" disabled={busy(job.id)} onClick={() => change.mutate({ kind: "job", id: job.id, status: "rejected" })}><XCircle size={16} />{t("admin.reject")}</Button> : null}
                       {job.moderationStatus !== "pending" ? <Button size="sm" variant="quiet" disabled={busy(job.id)} onClick={() => change.mutate({ kind: "job", id: job.id, status: "pending" })}><Clock3 size={16} />{t("admin.toPending")}</Button> : null}
+                      {job.moderationStatus === "approved" ? <PromoteButtons jobId={job.id} /> : null}
                     </div>
                   </li>
                 ))}
@@ -98,6 +106,9 @@ export function AdminPage() {
             )}
           </section>
         ) : null}
+
+        {tab === "reports" ? <section className="admin-panel" aria-label={t("admin.tabs.reports")}><ReportsPanel /></section> : null}
+        {tab === "sources" ? <section className="admin-panel" aria-label={t("admin.tabs.sources")}><SourcesPanel /></section> : null}
 
         {tab === "companies" ? (
           <section className="admin-panel" aria-label={t("admin.tabs.companies")}>

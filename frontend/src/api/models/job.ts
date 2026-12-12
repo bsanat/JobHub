@@ -58,6 +58,8 @@ export interface JobSummary {
   salaryRaw?: string;
   postedAt?: string;
   firstSeenAt?: string;
+  /** Raised to the top of the feed by a moderator. */
+  promoted?: boolean;
   /** Set when this posting is a copy; points to the one the feed lists. */
   canonicalJobId?: string;
   /** Other places publishing the same vacancy. */

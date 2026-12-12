@@ -1,0 +1,14 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /employer
+Disallow: /account
+Disallow: /profile
+Disallow: /saved
+Disallow: /applications
+Disallow: /resume
+Disallow: /onboarding
+Disallow: /alerts/
+Disallow: /api/
+
+Sitemap: https://jobhub-lovat.vercel.app/sitemap.xml

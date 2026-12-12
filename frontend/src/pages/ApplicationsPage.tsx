@@ -1,3 +1,4 @@
+import { ExternalApplies } from "../components/growth/ExternalApplies";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BriefcaseBusiness, CalendarDays, ChevronRight, X } from "lucide-react";
 import { useState } from "react";
@@ -194,6 +195,7 @@ export function ApplicationsPage() {
             : t("applications.filterEmpty")}
         </p>
       ) : null}
+      <ExternalApplies />
     </CandidateJobsLayout>
   );
 }

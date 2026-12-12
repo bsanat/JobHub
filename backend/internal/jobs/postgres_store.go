@@ -286,7 +286,7 @@ func mapJobCardRow(row dbgen.ListPublicJobsRow) Job {
 		ExperienceLevel: row.ExperienceLevel, Description: row.Summary, DescriptionKind: row.DescriptionKind,
 		SalaryRaw: row.SalaryRaw, SalaryMin: numericValue(row.SalaryMin), SalaryMax: numericValue(row.SalaryMax),
 		SalaryCurrency: row.SalaryCurrency, SalaryPeriod: row.SalaryPeriod, SalaryVisible: row.SalaryVisible,
-		FirstSeenAt: row.FirstSeenAt.Time,
+		FirstSeenAt: row.FirstSeenAt.Time, Promoted: row.Promoted,
 	}
 	if row.PostedAt.Valid {
 		value := row.PostedAt.Time

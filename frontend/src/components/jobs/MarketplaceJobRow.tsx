@@ -25,6 +25,7 @@ export function MarketplaceJobRow({ job }: { job: JobSummary }) {
       <div className="job-offer__identity">
         <CompanyLogo job={job} />
         <Link className="job-row__title-link" to={detailTarget} state={detailState}><h3>{job.title}</h3></Link>
+        {job.promoted ? <span className="job-top-badge">{t("jobs.top")}</span> : null}
         {isNewJob(job) ? <span className="job-new-badge">{t("jobs.new")}</span> : null}
       </div>
       {salary ? <strong className="job-offer__salary">{salary}</strong> : null}

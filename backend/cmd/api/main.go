@@ -46,9 +46,6 @@ func run(logger *slog.Logger) error {
 		return err
 	}
 	defer pool.Close()
-	if err := startAggregator(ctx, pool, logger); err != nil {
-		logger.Error("vacancy aggregator disabled", "error", err)
-	}
 	if err := startTelegramPublisher(ctx, pool, logger); err != nil {
 		logger.Error("Telegram publisher disabled", "error", err)
 	}
@@ -81,7 +78,12 @@ func run(logger *slog.Logger) error {
 	}
 	candidateService := candidates.NewService(candidates.NewPostgresStore(pool), resumeFiles)
 	companyStore := companies.NewPostgresStore(pool, cfg.Environment == "production")
-	router := handlers.NewRouter(services.NewHealthService(pool), logger, cfg.FrontendOrigin, jobStore, authService, candidateService, companyStore, admin.NewPostgresStore(pool), cfg.Environment)
+	growthDeps, alertWorker := startGrowth(ctx, pool, logger, cfg.Environment == "production")
+	if err := startAggregator(ctx, pool, logger, adminNotifier(alertWorker, growthDeps, logger)); err != nil {
+		logger.Error("vacancy aggregator disabled", "error", err)
+	}
+	router := handlers.NewRouter(services.NewHealthService(pool), logger, cfg.FrontendOrigin, jobStore, authService, candidateService, companyStore, admin.NewPostgresStore(pool), cfg.Environment, growthDeps)
+	registerAlertsWebhook(router, alertWorker, logger)
 	if err := registerTelegramWebhook(router, pool, logger); err != nil {
 		logger.Error("Telegram webhook disabled", "error", err)
 	}
