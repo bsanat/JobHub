@@ -28,8 +28,11 @@ export interface JobDto {
   salary_raw?: string;
   posted_at?: string;
   first_seen_at?: string;
+  promoted?: boolean;
   last_seen_at?: string;
   last_synced_at?: string;
+  canonical_job_id?: string;
+  also_published_on?: { source_name: string; url: string }[];
   external_published_at?: string;
   external_updated_at?: string;
   external_expires_at?: string;
@@ -81,6 +84,8 @@ export interface JobCardDto {
   salary_period?: string;
   salary_visible?: boolean;
   posted_at?: string;
+  first_seen_at?: string;
+  promoted?: boolean;
   source: JobDto["source"];
 }
 

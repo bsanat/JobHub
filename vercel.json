@@ -18,6 +18,12 @@
   },
   "rewrites": [
     {
+      "source": "/sitemap.xml",
+      "destination": {
+        "service": "backend"
+      }
+    },
+    {
       "source": "/api/(.*)",
       "destination": {
         "service": "backend"
@@ -28,6 +34,12 @@
       "destination": {
         "service": "frontend"
       }
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/v1/cron/job-alerts",
+      "schedule": "0 4 * * *"
     }
   ]
 }

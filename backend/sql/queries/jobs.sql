@@ -135,7 +135,7 @@ FROM jobhub.jobs j
 JOIN jobhub.job_sources s ON s.source = j.source
 WHERE s.enabled
   AND (NOT sqlc.arg(require_production_permissions)::boolean OR s.production_permissions_confirmed)
-  AND jobhub.job_is_public(j)
+  AND jobhub.job_is_listed(j)
   AND (sqlc.narg(query)::text IS NULL OR j.title ILIKE '%' || sqlc.narg(query) || '%' OR j.company_name_raw ILIKE '%' || sqlc.narg(query) || '%' OR EXISTS (SELECT 1 FROM unnest(j.skills) skill WHERE skill ILIKE '%' || sqlc.narg(query) || '%'))
   AND (sqlc.narg(region)::text IS NULL
     OR (sqlc.narg(region) = 'kazakhstan' AND (COALESCE(s.market = 'KZ', false) OR j.canonical_city_id IS NOT NULL))
@@ -172,13 +172,15 @@ SELECT
     COALESCE(j.salary_currency, '') AS salary_currency,
     COALESCE(j.salary_period, '') AS salary_period,
     j.salary_visible,
-    COALESCE(j.published_at, j.external_published_at) AS posted_at
+    COALESCE(j.published_at, j.external_published_at) AS posted_at,
+    j.first_seen_at,
+    COALESCE(j.promoted_until > now(), false) AS promoted
 FROM jobhub.jobs j
 JOIN jobhub.job_sources s ON s.source = j.source
 LEFT JOIN jobhub.companies c ON c.id = j.company_id
 WHERE s.enabled
   AND (NOT sqlc.arg(require_production_permissions)::boolean OR s.production_permissions_confirmed)
-  AND jobhub.job_is_public(j)
+  AND jobhub.job_is_listed(j)
   AND (sqlc.narg(query)::text IS NULL OR j.title ILIKE '%' || sqlc.narg(query) || '%' OR j.company_name_raw ILIKE '%' || sqlc.narg(query) || '%' OR EXISTS (SELECT 1 FROM unnest(j.skills) skill WHERE skill ILIKE '%' || sqlc.narg(query) || '%'))
   AND (sqlc.narg(region)::text IS NULL
     OR (sqlc.narg(region) = 'kazakhstan' AND (COALESCE(s.market = 'KZ', false) OR j.canonical_city_id IS NOT NULL))
@@ -191,6 +193,7 @@ WHERE s.enabled
   AND (sqlc.narg(employment_type)::text IS NULL OR j.employment_type = sqlc.narg(employment_type))
   AND (sqlc.narg(posted_after)::timestamptz IS NULL OR COALESCE(j.external_published_at, j.published_at) >= sqlc.narg(posted_after))
 ORDER BY
+    CASE WHEN j.promoted_until > now() THEN 0 ELSE 1 END,
     CASE WHEN sqlc.narg(preferred_city)::text IS NOT NULL AND j.canonical_city_id = sqlc.narg(preferred_city) THEN 0 ELSE 1 END,
     CASE WHEN sqlc.arg(sort)::text = 'oldest' THEN COALESCE(j.external_published_at, j.first_seen_at) END ASC,
     CASE WHEN sqlc.arg(sort)::text <> 'oldest' THEN COALESCE(j.external_published_at, j.first_seen_at) END DESC,

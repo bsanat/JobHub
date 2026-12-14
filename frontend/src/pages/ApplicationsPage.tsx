@@ -1,3 +1,4 @@
+import { ExternalApplies } from "../components/growth/ExternalApplies";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BriefcaseBusiness, CalendarDays, ChevronRight, X } from "lucide-react";
 import { useState } from "react";
@@ -149,6 +150,7 @@ export function ApplicationsPage() {
                     })}
                   </span>
                 </div>
+                <ApplicationProgress status={app.status} />
                 {app.message ? (
                   <p className="application-message">{app.message}</p>
                 ) : null}
@@ -193,6 +195,7 @@ export function ApplicationsPage() {
             : t("applications.filterEmpty")}
         </p>
       ) : null}
+      <ExternalApplies />
     </CandidateJobsLayout>
   );
 }
@@ -211,3 +214,41 @@ const applicationStatuses: ApplicationStatus[] = [
   "rejected",
   "withdrawn",
 ];
+
+// Each status maps to the furthest stage it proves; rejected/withdrawn end the track.
+const progressStages = ["sent", "viewed", "contacted", "offer"] as const;
+const stageIndex: Record<ApplicationStatus, number> = {
+  sent: 0,
+  viewed: 1,
+  in_review: 1,
+  contacted: 2,
+  interview: 2,
+  offer: 3,
+  rejected: -1,
+  withdrawn: -1,
+};
+
+function ApplicationProgress({ status }: { status: ApplicationStatus }) {
+  const { t } = useTranslation();
+  const reached = stageIndex[status];
+  if (reached < 0) {
+    return (
+      <p className={`application-progress__closed status-${status}`}>
+        {t(`applications.progress.closed.${status}`)}
+      </p>
+    );
+  }
+  return (
+    <ol className="application-progress" aria-label={t("applications.progress.label")}>
+      {progressStages.map((stage, index) => (
+        <li
+          key={stage}
+          data-reached={index <= reached}
+          aria-current={index === reached ? "step" : undefined}
+        >
+          {t(`applications.progress.stages.${stage}`)}
+        </li>
+      ))}
+    </ol>
+  );
+}

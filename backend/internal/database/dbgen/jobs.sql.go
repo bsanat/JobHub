@@ -62,7 +62,7 @@ FROM jobhub.jobs j
 JOIN jobhub.job_sources s ON s.source = j.source
 WHERE s.enabled
   AND (NOT $1::boolean OR s.production_permissions_confirmed)
-  AND jobhub.job_is_public(j)
+  AND jobhub.job_is_listed(j)
   AND ($2::text IS NULL OR j.title ILIKE '%' || $2 || '%' OR j.company_name_raw ILIKE '%' || $2 || '%' OR EXISTS (SELECT 1 FROM unnest(j.skills) skill WHERE skill ILIKE '%' || $2 || '%'))
   AND ($3::text IS NULL
     OR ($3 = 'kazakhstan' AND (COALESCE(s.market = 'KZ', false) OR j.canonical_city_id IS NOT NULL))
@@ -587,13 +587,15 @@ SELECT
     COALESCE(j.salary_currency, '') AS salary_currency,
     COALESCE(j.salary_period, '') AS salary_period,
     j.salary_visible,
-    COALESCE(j.published_at, j.external_published_at) AS posted_at
+    COALESCE(j.published_at, j.external_published_at) AS posted_at,
+    j.first_seen_at,
+    COALESCE(j.promoted_until > now(), false) AS promoted
 FROM jobhub.jobs j
 JOIN jobhub.job_sources s ON s.source = j.source
 LEFT JOIN jobhub.companies c ON c.id = j.company_id
 WHERE s.enabled
   AND (NOT $1::boolean OR s.production_permissions_confirmed)
-  AND jobhub.job_is_public(j)
+  AND jobhub.job_is_listed(j)
   AND ($2::text IS NULL OR j.title ILIKE '%' || $2 || '%' OR j.company_name_raw ILIKE '%' || $2 || '%' OR EXISTS (SELECT 1 FROM unnest(j.skills) skill WHERE skill ILIKE '%' || $2 || '%'))
   AND ($3::text IS NULL
     OR ($3 = 'kazakhstan' AND (COALESCE(s.market = 'KZ', false) OR j.canonical_city_id IS NOT NULL))
@@ -606,6 +608,7 @@ WHERE s.enabled
   AND ($10::text IS NULL OR j.employment_type = $10)
   AND ($11::timestamptz IS NULL OR COALESCE(j.external_published_at, j.published_at) >= $11)
 ORDER BY
+    CASE WHEN j.promoted_until > now() THEN 0 ELSE 1 END,
     CASE WHEN $12::text IS NOT NULL AND j.canonical_city_id = $12 THEN 0 ELSE 1 END,
     CASE WHEN $13::text = 'oldest' THEN COALESCE(j.external_published_at, j.first_seen_at) END ASC,
     CASE WHEN $13::text <> 'oldest' THEN COALESCE(j.external_published_at, j.first_seen_at) END DESC,
@@ -655,6 +658,8 @@ type ListPublicJobsRow struct {
 	SalaryPeriod    string
 	SalaryVisible   bool
 	PostedAt        pgtype.Timestamptz
+	FirstSeenAt     pgtype.Timestamptz
+	Promoted        bool
 }
 
 func (q *Queries) ListPublicJobs(ctx context.Context, arg ListPublicJobsParams) ([]ListPublicJobsRow, error) {
@@ -706,6 +711,8 @@ func (q *Queries) ListPublicJobs(ctx context.Context, arg ListPublicJobsParams) 
 			&i.SalaryPeriod,
 			&i.SalaryVisible,
 			&i.PostedAt,
+			&i.FirstSeenAt,
+			&i.Promoted,
 		); err != nil {
 			return nil, err
 		}

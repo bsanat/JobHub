@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Building2 } from "lucide-react";
 import type { JobSummary } from "../../api/models/job";
 import { companyMarkFor, companyPresentationFor } from "../../lib/companyPresentation";
+import { sourceKind } from "../../lib/jobSource";
+import { TelegramMark } from "./SourceTag";
 
 interface CompanyLogoProps {
   job: JobSummary;
@@ -22,6 +24,8 @@ export function CompanyLogo({ job, size = "list" }: CompanyLogoProps) {
           alt=""
           onError={() => setFailedUrl(mark.logoUrl)}
         />
+      ) : sourceKind(job.source.id) === "telegram" ? (
+        <TelegramMark />
       ) : (
         <Building2 size={22} />
       )}

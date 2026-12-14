@@ -22,6 +22,7 @@ const SavedPage = lazy(() => import("./pages/SavedPage").then((module) => ({ def
 const ApplicationsPage = lazy(() => import("./pages/ApplicationsPage").then((module) => ({ default: module.ApplicationsPage })));
 const EmployerApplicantsPage = lazy(() => import("./pages/EmployerApplicantsPage").then((module) => ({ default: module.EmployerApplicantsPage })));
 const ResumePage = lazy(() => import("./pages/ResumePage").then((module) => ({ default: module.ResumePage })));
+const AlertLinkPage = lazy(() => import("./pages/AlertLinkPage").then((module) => ({ default: module.AlertLinkPage })));
 const NotFoundPage = lazy(() => import("./pages/NotFoundPage").then((module) => ({ default: module.NotFoundPage })));
 const CompaniesPage = lazy(() => import("./pages/CompaniesPage").then((module) => ({ default: module.CompaniesPage })));
 const CompanyProfilePage = lazy(() => import("./pages/CompanyProfilePage").then((module) => ({ default: module.CompanyProfilePage })));
@@ -44,6 +45,10 @@ export default function App() {
           <Route path="/jobs" element={<JobsPage />} />
           <Route path="/students" element={<StudentsPage />} />
           <Route path="/jobs/:jobId" element={<JobDetailPage />} />
+          <Route path="/vakansii/:city" element={<JobsPage />} />
+          <Route path="/vakansii/:city/:category" element={<JobsPage />} />
+          <Route path="/alerts/confirm" element={<AlertLinkPage action="confirm" />} />
+          <Route path="/alerts/unsubscribe" element={<AlertLinkPage action="unsubscribe" />} />
           <Route path="/companies" element={<CompaniesPage />} />
           <Route path="/companies/:companyId" element={<CompanyProfilePage />} />
           <Route path="/privacy" element={<LegalPage document="privacy" />} />

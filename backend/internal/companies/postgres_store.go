@@ -34,14 +34,14 @@ const publicCompanyPredicate = `
 			WHERE j.company_id = c.id
 			  AND s.enabled
 			  AND (NOT $1::boolean OR s.production_permissions_confirmed)
-			  AND jobhub.job_is_public(j)
+			  AND jobhub.job_is_listed(j)
 		)
 	)`
 
 const companySelectColumns = `c.id, c.name, COALESCE(c.description, ''), COALESCE(c.website_url, ''),
 	COALESCE(c.logo_url, ''), COALESCE(c.industry, ''), COALESCE(c.city, ''), c.is_verified,
 	(SELECT count(*) FROM jobhub.jobs j JOIN jobhub.job_sources s ON s.source = j.source
-	 WHERE j.company_id = c.id AND s.enabled AND (NOT $1::boolean OR s.production_permissions_confirmed) AND jobhub.job_is_public(j)) AS open_jobs_count,
+	 WHERE j.company_id = c.id AND s.enabled AND (NOT $1::boolean OR s.production_permissions_confirmed) AND jobhub.job_is_listed(j)) AS open_jobs_count,
 	(SELECT count(*) FROM jobhub.company_follows f WHERE f.company_id = c.id), c.created_at, c.updated_at`
 
 func (s *PostgresStore) Search(ctx context.Context, query string, page, pageSize int) (SearchResult, error) {
@@ -135,7 +135,7 @@ func (s *PostgresStore) ListPublicJobs(ctx context.Context, rawID string, page, 
 		FROM jobhub.jobs j JOIN jobhub.job_sources s ON s.source = j.source
 		WHERE j.company_id = $2 AND s.enabled
 		  AND (NOT $1::boolean OR s.production_permissions_confirmed)
-		  AND jobhub.job_is_public(j)
+		  AND jobhub.job_is_listed(j)
 		ORDER BY COALESCE(j.published_at, j.external_published_at, j.first_seen_at) DESC, j.id DESC
 		LIMIT $3 OFFSET $4`
 	rows, err := s.pool.Query(ctx, jobsSQL, s.requireProductionPermissions, id, pageSize, (page-1)*pageSize)
@@ -183,7 +183,7 @@ func (s *PostgresStore) GetForEmployer(ctx context.Context, rawUserID string) (C
 	}
 	row := s.pool.QueryRow(ctx, `SELECT c.id, c.name, COALESCE(c.description, ''), COALESCE(c.website_url, ''),
 		COALESCE(c.logo_url, ''), COALESCE(c.industry, ''), COALESCE(c.city, ''), c.is_verified,
-		(SELECT count(*) FROM jobhub.jobs j WHERE j.company_id = c.id AND jobhub.job_is_public(j)),
+		(SELECT count(*) FROM jobhub.jobs j WHERE j.company_id = c.id AND jobhub.job_is_listed(j)),
 		(SELECT count(*) FROM jobhub.company_follows f WHERE f.company_id = c.id), c.created_at, c.updated_at
 		FROM jobhub.companies c JOIN jobhub.company_memberships cm ON cm.company_id = c.id
 		WHERE cm.user_id = $1 AND cm.role = 'owner'`, userID)

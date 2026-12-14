@@ -286,6 +286,7 @@ func mapJobCardRow(row dbgen.ListPublicJobsRow) Job {
 		ExperienceLevel: row.ExperienceLevel, Description: row.Summary, DescriptionKind: row.DescriptionKind,
 		SalaryRaw: row.SalaryRaw, SalaryMin: numericValue(row.SalaryMin), SalaryMax: numericValue(row.SalaryMax),
 		SalaryCurrency: row.SalaryCurrency, SalaryPeriod: row.SalaryPeriod, SalaryVisible: row.SalaryVisible,
+		FirstSeenAt: row.FirstSeenAt.Time, Promoted: row.Promoted,
 	}
 	if row.PostedAt.Valid {
 		value := row.PostedAt.Time
@@ -347,8 +348,17 @@ func sourceName(source string) string {
 }
 
 func sourceNameForJob(source, companyName string) string {
-	if strings.HasPrefix(source, "kzcompany:") && strings.TrimSpace(companyName) != "" {
+	if (strings.HasPrefix(source, "kzcompany:") || strings.HasPrefix(source, "careers:")) && strings.TrimSpace(companyName) != "" {
 		return companyName
+	}
+	if channel, ok := strings.CutPrefix(source, "tgweb:"); ok {
+		return "Telegram · @" + channel
+	}
+	if strings.HasPrefix(source, "hh:") {
+		return "hh.kz"
+	}
+	if strings.HasPrefix(source, "smartrecruiters:") {
+		return "SmartRecruiters"
 	}
 	return sourceName(source)
 }

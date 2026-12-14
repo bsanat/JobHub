@@ -1,7 +1,10 @@
-.PHONY: dev backend-dev dev-docker backend-dev-docker local-up local-down migrate-local migrate-staging migrate-version import-jooble seed-demo telegram-publisher-dev
+.PHONY: dev dev-native backend-dev dev-docker backend-dev-docker local-up local-down migrate-local migrate-staging migrate-version import-jooble seed-demo telegram-publisher-dev
 
 dev:
 	./scripts/dev-neon.sh
+
+dev-native:
+	./scripts/dev-native.sh
 
 backend-dev:
 	./scripts/dev-neon.sh backend

@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { ArrowLeft, BriefcaseBusiness, ExternalLink, MapPin } from "lucide-react";
+import { ArrowLeft, BriefcaseBusiness, ExternalLink, MapPin, ShieldAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useParams } from "react-router-dom";
+import type { JobSummary } from "../api/models/job";
 import { repositories } from "../api/repositories";
 import { ErrorState, Skeleton } from "../components/ui/Feedback";
 import { SiteShell } from "../layouts/SiteShell";
@@ -11,7 +12,12 @@ import { JobSaveButton } from "../components/jobs/JobSaveButton";
 import { ApplyAction } from "../components/jobs/ApplyAction";
 import { formatSalary } from "../lib/formatSalary";
 import { displayJobLocation } from "../lib/jobLocation";
-import { companyPresentationFor } from "../lib/companyPresentation";
+import { companyPresentationFor, companyProfileFor } from "../lib/companyPresentation";
+import { SourceTag } from "../components/jobs/SourceTag";
+import { SkillMatch } from "../components/growth/JobDetailExtras";
+import { useExternalApplyClick, useJobDetailEffects } from "../lib/jobDetailEffects";
+import { ReportJob } from "../components/growth/ReportJob";
+import { RelatedJobs } from "../components/growth/RelatedJobs";
 import { CompanyLogo } from "../components/jobs/CompanyLogo";
 
 interface DetailLocationState { from?: string }
@@ -22,6 +28,8 @@ export function JobDetailPage() {
   const location = useLocation();
   const backTo = (location.state as DetailLocationState | null)?.from || "/jobs";
   const job = useQuery({ queryKey: ["jobs", "detail", jobId], queryFn: () => repositories.jobs.getById(jobId), enabled: Boolean(jobId) });
+  useJobDetailEffects(job.data);
+  const onExternalApply = useExternalApplyClick(job.data);
 
   return (
     <SiteShell>
@@ -48,6 +56,8 @@ export function JobDetailPage() {
                 {job.data.employmentType ? <span><BriefcaseBusiness size={19} aria-hidden="true" />{job.data.source.type === "native" ? t(`employer.employmentTypes.${job.data.employmentType}`) : job.data.employmentType}</span> : null}
               </div>
             </header>
+            <SkillMatch job={job.data} />
+            {job.data.source.id.startsWith("tgweb:") || job.data.source.id.startsWith("telegram") ? <p className="detail-telegram-warning" role="note"><ShieldAlert size={17} aria-hidden="true" />{t("jobDetail.telegramWarning")}</p> : null}
             <div className="detail-source-cue"><span aria-hidden="true" />{t(job.data.source.id.startsWith("kzcompany:") ? "jobDetail.kzImportedFrom" : job.data.source.type === "external" ? "jobDetail.importedFrom" : "jobDetail.publishedBy", { source: job.data.source.name })}</div>
             <section aria-labelledby="about-job-title">
               <h2 id="about-job-title">{t("jobDetail.aboutTitle")}</h2>
@@ -59,26 +69,51 @@ export function JobDetailPage() {
             {job.data.niceToHave ? <DetailListSection title={t("jobDetail.niceToHaveTitle")} value={job.data.niceToHave} /> : null}
             {job.data.tags.length ? <section><h2>{t("jobDetail.skillsTitle")}</h2><ul className="detail-tag-list">{job.data.tags.map((skill) => <li key={skill}>{skill}</li>)}</ul></section> : null}
             {job.data.benefits?.length ? <section><h2>{t("jobDetail.benefitsTitle")}</h2><ul className="detail-list">{job.data.benefits.map((benefit) => <li key={benefit}>{benefit}</li>)}</ul></section> : null}
+            <RelatedJobs job={job.data} />
           </article>
           <aside className="detail-rail">
             {job.data.application.method === "external" && job.data.application.ctaUrl ? <div className="job-detail-actions">
               <JobSaveButton job={job.data} />
-              <a className="external-cta" href={job.data.application.ctaUrl} target="_blank" rel="noopener noreferrer">{t(job.data.source.id.startsWith("kzcompany:") ? "jobDetail.kzApplyCta" : "jobDetail.externalCta")}<ExternalLink size={18} aria-hidden="true" /></a>
+              <a className="external-cta" href={job.data.application.ctaUrl} target="_blank" rel="noopener noreferrer" onClick={onExternalApply}>{t(job.data.source.id.startsWith("kzcompany:") ? "jobDetail.kzApplyCta" : "jobDetail.externalCta")}<ExternalLink size={18} aria-hidden="true" /></a>
               <p className="detail-rail__hint">{t("jobDetail.externalHint", { source: job.data.source.name })}</p>
             </div> : <div className="job-detail-actions"><JobSaveButton job={job.data} /><ApplyAction job={job.data} /></div>}
             <section>
               <h2>{t(job.data.source.id.startsWith("kzcompany:") ? "jobDetail.kzSourceTitle" : "jobDetail.sourceTitle")}</h2>
-              {job.data.source.id === "arbeitnow:global" ? <a className="detail-source-name" href="https://www.arbeitnow.com" target="_blank" rel="noopener noreferrer"><img className="detail-source-logo" src="/brand/arbeitnow-logo.png" alt={job.data.source.name} /><ExternalLink size={16} aria-hidden="true" /></a> : job.data.source.id.startsWith("kzcompany:") && job.data.application.ctaUrl ? <a className="detail-source-name" href={job.data.application.ctaUrl} target="_blank" rel="noopener noreferrer">{job.data.source.name} · {t("jobDetail.kzSourceLink")} <ExternalLink size={16} aria-hidden="true" /></a> : <p className="detail-source-name">{job.data.source.name}</p>}
+              <SourceTag sourceId={job.data.source.id} sourceName={job.data.source.name} href={job.data.application.ctaUrl} />
+              {job.data.source.id === "arbeitnow:global" ? <a className="detail-source-name" href="https://www.arbeitnow.com" target="_blank" rel="noopener noreferrer"><img className="detail-source-logo" src="/brand/arbeitnow-logo.png" alt={job.data.source.name} /><ExternalLink size={16} aria-hidden="true" /></a> : job.data.source.id.startsWith("kzcompany:") && job.data.application.ctaUrl ? <a className="detail-source-name" href={job.data.application.ctaUrl} target="_blank" rel="noopener noreferrer">{job.data.source.name} · {t("jobDetail.kzSourceLink")} <ExternalLink size={16} aria-hidden="true" /></a> : null}
+              {job.data.alsoPublishedOn?.length ? (
+                <div className="detail-also">
+                  <p>{t("jobDetail.alsoPublished")}</p>
+                  <ul>{job.data.alsoPublishedOn.map((item) => <li key={item.url}><a href={item.url} target="_blank" rel="noopener noreferrer nofollow">{item.sourceName}<ExternalLink size={14} aria-hidden="true" /></a></li>)}</ul>
+                </div>
+              ) : null}
               <dl>
                 {job.data.firstSeenAt ? <div><dt>{t("jobDetail.firstSeen")}</dt><dd>{formatDate(job.data.firstSeenAt, i18n.language)}</dd></div> : null}
                 {job.data.lastSyncedAt ? <div><dt>{t("jobDetail.lastUpdated")}</dt><dd>{formatDate(job.data.lastSyncedAt, i18n.language)}</dd></div> : null}
               </dl>
             </section>
+            <CompanyAbout job={job.data} />
+            <ReportJob jobId={job.data.id} />
             {job.data.source.type === "external" ? <section><h2>{t("jobDetail.whyTitle")}</h2><p>{t("jobDetail.whyExternal", { source: job.data.source.name })}</p></section> : null}
           </aside>
         </div> : null}
       </div>
     </SiteShell>
+  );
+}
+
+function CompanyAbout({ job }: { job: JobSummary }) {
+  const { t } = useTranslation();
+  const name = companyPresentationFor(job).name;
+  const profile = companyProfileFor(name);
+  if (!profile) return null;
+  return (
+    <section className="detail-company">
+      <h2>{t("jobDetail.aboutCompany")}</h2>
+      <div className="detail-company__head"><CompanyLogo job={job} /><strong>{name}</strong></div>
+      <p>{t(`companies.aboutCompanies.${profile.key}`)}</p>
+      <a href={profile.websiteUrl} target="_blank" rel="noopener noreferrer">{new URL(profile.websiteUrl).hostname.replace(/^www\./, "")}<ExternalLink size={14} aria-hidden="true" /></a>
+    </section>
   );
 }
 

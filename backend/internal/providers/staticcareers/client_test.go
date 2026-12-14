@@ -207,3 +207,19 @@ func TestAlatauMalformedListingCannotDeactivateJobs(t *testing.T) {
 		t.Fatalf("malformed listing must fail without complete snapshot: %+v, %v", result, err)
 	}
 }
+
+func TestKolesaLinksComeFromNuxtPayload(t *testing.T) {
+	body := `<a href="/career/job/php-dev-139899865">x</a><script id="__NUXT_DATA__">[{"id":8,"slug":9},"139899865","php-dev-139899865","ml-engineer-139110453","Алматы"]</script>`
+	got := detailLinks([]byte(body), "https://kolesa.group/career/job", "/career/job/", "kolesa")
+	if len(got) != 2 || got[1] != "https://kolesa.group/career/job/ml-engineer-139110453" {
+		t.Fatalf("%v", got)
+	}
+}
+
+func TestHalykVacancyContent(t *testing.T) {
+	body := `<html><body><nav>Меню</nav><main><div class="mb-6"><div class="text-gray-500 mb-2">Алматы</div><h1>QA Team Lead</h1></div><div class="vacanices-inner-cie-item mb-6"><h5>Основные обязанности:</h5> • Руководить командой<br /> • Планировать задачи</div><form>Телефон</form></main></body></html>`
+	item, ok := normalize(Config{Source: "fixture", LocationMode: "halyk"}, "https://halykbank.kz/about/career/vacancies-inner/51", []byte(body))
+	if !ok || item.Title != "QA Team Lead" || item.LocationRaw != "Алматы" || item.Description != "## Основные обязанности\n• Руководить командой\n• Планировать задачи" {
+		t.Fatalf("%+v ok=%v", item, ok)
+	}
+}

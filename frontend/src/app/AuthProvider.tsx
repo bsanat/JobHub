@@ -36,8 +36,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const logout = async () => {
     const session = queryClient.getQueryData<AuthSession>(["auth", "me"]);
     if (session?.csrfToken) await repositories.auth.logout(session.csrfToken);
-    queryClient.setQueryData<AuthSession | null>(["auth", "me"], null);
-    queryClient.removeQueries({ queryKey: ["auth", "onboarding"] });
+    // A full reload drops every cached private query; clearing the session in place would let
+    // ProtectedRoute redirect to /login before a router navigation to "/" commits.
+    window.location.replace("/");
   };
 
   const session = sessionQuery.data ?? undefined;

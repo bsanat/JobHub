@@ -1,7 +1,7 @@
 import { LogOut, UserRound } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 import { useAuth } from "../app/authContext";
 import { CandidateWorkspaceLayout } from "../components/candidate/CandidateWorkspaceLayout";
 import { EmployerWorkspaceLayout } from "../components/employer/EmployerWorkspaceLayout";
@@ -11,7 +11,6 @@ import { SiteShell } from "../layouts/SiteShell";
 export function AccountPage() {
   const { t } = useTranslation();
   const auth = useAuth();
-  const navigate = useNavigate();
   const [logoutPending, setLogoutPending] = useState(false);
   const [logoutError, setLogoutError] = useState("");
   const user = auth.session?.user;
@@ -24,7 +23,6 @@ export function AccountPage() {
     setLogoutPending(true);
     try {
       await auth.logout();
-      navigate("/", { replace: true });
     } catch {
       setLogoutError(t("auth.logoutError"));
       setLogoutPending(false);

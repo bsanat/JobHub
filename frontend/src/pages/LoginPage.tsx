@@ -9,7 +9,7 @@ import { useAuth } from "../app/authContext";
 import { GoogleMark } from "../components/auth/GoogleMark";
 import { Button, IconButton } from "../components/ui/Button";
 import { Input } from "../components/ui/FormControls";
-import { SiteShell } from "../layouts/SiteShell";
+import { AuthShell } from "../layouts/AuthShell";
 import { safeReturnTo } from "../lib/returnTo";
 import { googleAuthConfigured, googleRedirectTo, neonAuth } from "../lib/neonAuth";
 import { authErrorCode } from "./authUtils";
@@ -62,16 +62,19 @@ export function LoginPage() {
   };
 
   return (
-    <SiteShell>
-      <main className="auth-page page-container">
-        <section className="auth-panel" aria-labelledby="login-title">
-          <p className="auth-eyebrow">{t("auth.loginEyebrow")}</p>
+    <AuthShell>
+        <section className="auth-panel auth-panel--simple" aria-labelledby="login-title">
           <h1 id="login-title">{t("auth.loginTitle")}</h1>
-          <button type="button" className="auth-google-button" onClick={startGoogleLogin}>
-            <GoogleMark />
-            {t("auth.googleLogin")}
-          </button>
-          <div className="auth-divider"><span>{t("auth.orEmail")}</span></div>
+          <p className="auth-lead">{t("auth.loginLead")}</p>
+          {googleAuthConfigured ? (
+            <>
+              <button type="button" className="auth-google-button" onClick={startGoogleLogin}>
+                <GoogleMark />
+                {t("auth.googleLogin")}
+              </button>
+              <div className="auth-divider"><span>{t("auth.orEmail")}</span></div>
+            </>
+          ) : null}
           <form className="auth-form" onSubmit={onSubmit} noValidate>
             <Input label={t("auth.email")} type="email" autoComplete="email" error={formState.errors.email?.message ? t("auth.validation.email") : undefined} {...register("email")} />
             <div className="password-field">
@@ -79,11 +82,10 @@ export function LoginPage() {
               <IconButton type="button" label={showPassword ? t("auth.hidePassword") : t("auth.showPassword")} icon={showPassword ? <EyeOff size={18} /> : <Eye size={18} />} variant="quiet" onClick={() => setShowPassword((value) => !value)} />
             </div>
             {serverError ? <p className="auth-error" role="alert">{serverError}</p> : null}
-            <Button type="submit" isLoading={formState.isSubmitting}>{t("auth.loginSubmit")}</Button>
+            <Button type="submit" size="lg" isLoading={formState.isSubmitting}>{t("auth.loginSubmit")}</Button>
           </form>
           <p className="auth-switch">{t("auth.noAccount")} <Link to={params.has("returnTo") ? `/register?returnTo=${encodeURIComponent(safeReturnTo(params.get("returnTo")))}` : "/register"}>{t("auth.registerLink")}</Link></p>
         </section>
-      </main>
-    </SiteShell>
+    </AuthShell>
   );
 }

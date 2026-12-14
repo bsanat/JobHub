@@ -1,12 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
-import {
-  ArrowRight, BriefcaseBusiness,
-  MapPin,
-} from "lucide-react";
+import { ArrowRight, BriefcaseBusiness, MapPin, type LucideIcon } from "lucide-react";
+import { jobCategories as categories } from "../lib/jobCategories";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 import type { JobSearchParams, JobSummary } from "../api/models/job";
 import { repositories } from "../api/repositories";
+import { RecentJobs } from "../components/growth/RecentJobs";
+import { SourceTag } from "../components/jobs/SourceTag";
+import { isNewJob } from "../lib/jobSource";
 import { CompanyLogo } from "../components/jobs/CompanyLogo";
 import { JobSaveButton } from "../components/jobs/JobSaveButton";
 import { JobSearchForm, type JobSearchValues } from "../components/jobs/JobSearchForm";
@@ -17,11 +18,18 @@ import { displayJobLocation } from "../lib/jobLocation";
 import { serializeJobSearchParams } from "../lib/jobSearchParams";
 import { usePreferredSearchCity } from "../lib/searchCityPreference";
 
+const quickLinks = [
+  { key: "internships", href: jobsHref({ query: "стаж" }) },
+  { key: "astana", href: jobsHref({ city: "astana" }) },
+  { key: "almaty", href: jobsHref({ city: "almaty" }) },
+  { key: "airAstana", href: jobsHref({ query: "Air Astana" }) },
+] as const;
+
 interface LandingLink {
   key: string;
   count: number;
   href: string;
-  icon: string;
+  icon: LucideIcon;
 }
 
 export function HomePage() {
@@ -42,7 +50,7 @@ export function HomePage() {
     },
   });
   const jobs = jobsQuery.data ?? [];
-  const trendingJobs = jobs.slice(0, 4);
+  const hotJobs = jobs.slice(0, 6);
   const companies = topCompanies(jobs);
   const preferences = preferenceLinks(jobs);
 
@@ -58,97 +66,61 @@ export function HomePage() {
 
   return (
     <SiteShell variant="landing">
-      <section className="home-hero">
-        <span className="home-shape home-shape--blue" aria-hidden="true" />
-        <span className="home-shape home-shape--yellow" aria-hidden="true" />
-        <div className="page-container home-hero__inner">
-          <div className="home-hero__copy">
-            <h1>{t("home.title")}</h1>
-            <p>{t("home.description")}</p>
-          </div>
-          <div className="home-hero__visual">
-            <img className="home-hero__illustration" src="/illustrations/jobhub-astana-skyline.png" width="1774" height="887" alt="" />
-            <p className="home-hero__note">{t("home.heroNote")}</p>
-          </div>
+      <section className="landing-hero landing-hero--search">
+        <div className="page-container landing-hero__inner">
+          <h1>{t("home.title")}</h1>
           <JobSearchForm variant="hero" initialValues={{ city: preferredCity }} onSubmit={search} />
+          <nav className="landing-quick" aria-label={t("home.hints")}>
+            <span>{t("home.hints")}</span>
+            {quickLinks.map(({ key, href }) => (
+              <Link key={key} to={href}>{t(`home.collections.items.${key}.title`)}</Link>
+            ))}
+            {preferences.filter((item) => item.count > 0).slice(0, 4).map(({ key, href }) => (
+              <Link key={key} to={href}>{t(`home.preferences.items.${key}`)}</Link>
+            ))}
+          </nav>
         </div>
       </section>
 
-      <section className="landing-section page-container" aria-labelledby="trending-jobs-title">
-        <SectionHeading id="trending-jobs-title" title={t("home.trending.title")} description={t("home.trending.description")} href="/jobs" action={t("home.viewAll")} />
+      <section className="landing-section page-container" aria-labelledby="hot-jobs-title">
+        <SectionHeading id="hot-jobs-title" title={t("home.trending.title")} description={t("home.trending.description")} href="/jobs" action={t("home.viewAll")} />
         {jobsQuery.isPending ? <JobListSkeleton label={t("jobs.loading")} /> : null}
         {jobsQuery.isError ? <ErrorState title={t("jobs.errorTitle")} description={t("jobs.errorDescription")} actionLabel={t("common.retry")} onAction={() => void jobsQuery.refetch()} /> : null}
-        {trendingJobs.length ? (
-          <div className="home-trending-layout">
-            <div className="home-job-grid">{trendingJobs.map((job) => <HomeJobCard key={job.id} job={job} />)}</div>
-            <Link className="home-opportunity-card" to="/jobs">
-              <img src="/brand/jobhub-mark.png" width="512" height="512" alt="" />
-              <span><strong>{t("home.opportunity.title")}</strong><small>{t("home.opportunity.description")}</small></span>
-              <ArrowRight size={22} aria-hidden="true" />
-            </Link>
-          </div>
+        {hotJobs.length ? <div className="landing-jobs">{hotJobs.map((job) => <HomeJobCard key={job.id} job={job} />)}</div> : null}
+      </section>
+
+      <section className="landing-companies-section page-container" aria-labelledby="top-companies-title">
+        <SectionHeading id="top-companies-title" title={t("home.topCompanies.title")} description={t("home.topCompanies.description")} href="/companies" action={t("home.topCompanies.action")} />
+        {companies.length ? (
+          <ul className="landing-companies">
+            {companies.map(({ name, count, representative }) => (
+              <li key={name}>
+                <Link to={jobsHref({ query: name })}>
+                  <CompanyLogo job={representative} size="detail" />
+                  <strong>{name}</strong>
+                  <span>{t("home.jobsCount", { count })}</span>
+                  <ArrowRight size={18} aria-hidden="true" />
+                </Link>
+              </li>
+            ))}
+          </ul>
         ) : null}
       </section>
 
-      {companies.length ? (
-        <section className="landing-section landing-section--companies page-container" aria-labelledby="top-companies-title">
-          <SectionHeading id="top-companies-title" title={t("home.topCompanies.title")} description={t("home.topCompanies.description")} href="/companies" action={t("home.topCompanies.action")} />
-          <div className="home-company-rail">
-            {companies.map(({ name, count, representative }) => (
-              <Link className="home-company-card" key={name} to={jobsHref({ query: name })}>
-                <CompanyLogo job={representative} />
-                <strong>{name}</strong>
+      <RecentJobs />
+      <section className="landing-section page-container" aria-labelledby="categories-title">
+        <SectionHeading id="categories-title" title={t("home.preferences.title")} description={t("home.preferences.description")} />
+        <ul className="landing-categories">
+          {preferences.map(({ key, count, href, icon: Icon }) => (
+            <li key={key}>
+              <Link to={href} className={`landing-category landing-category--${key}`}>
+                <span className="landing-category__icon" aria-hidden="true"><Icon size={22} strokeWidth={2} /></span>
+                <strong>{t(`home.preferences.items.${key}`)}</strong>
                 <span>{t("home.jobsCount", { count })}</span>
-                <ArrowRight size={18} aria-hidden="true" />
               </Link>
-            ))}
-          </div>
-        </section>
-      ) : null}
-
-      <section className="home-preferences" aria-labelledby="preferences-title">
-          <div className="page-container">
-            <div className="home-preferences__intro"><h2 id="preferences-title">{t("home.preferences.title")}</h2><p>{t("home.preferences.description")}</p></div>
-            <div className="home-preference-grid">
-              {preferences.map(({ key, count, href, icon }) => (
-                <Link key={key} to={href} className="home-preference-card">
-                  <span className="home-preference-card__icon"><img src={icon} width="48" height="48" alt="" loading="lazy" decoding="async" /></span>
-                  <span className="home-preference-card__label">
-                    <strong>{t(`home.preferences.items.${key}`)}</strong>
-                    <small>{t("home.jobsCount", { count })}</small>
-                  </span>
-                  <ArrowRight className="home-preference-card__arrow" size={18} aria-hidden="true" />
-                </Link>
-              ))}
-            </div>
-          </div>
-        </section>
-
-      <section className="home-faq" aria-labelledby="faq-title">
-        <span className="home-faq__shape" aria-hidden="true" />
-        <div className="page-container home-faq__inner">
-          <div className="home-faq__intro"><h2 id="faq-title">{t("home.faq.title")}</h2><p>{t("home.faq.description")}</p></div>
-          <div className="home-faq__list">
-            {(["registration", "apply", "sources", "save", "contact"] as const).map((key, index) => (
-              <details key={key} open={index === 0}><summary>{t(`home.faq.items.${key}.question`)}</summary><p>{t(`home.faq.items.${key}.answer`)}</p></details>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="home-cta" aria-labelledby="home-cta-title">
-        <span className="home-cta__shape home-cta__shape--left" aria-hidden="true" />
-        <span className="home-cta__shape home-cta__shape--right" aria-hidden="true" />
-        <div className="page-container">
-          <h2 id="home-cta-title">{t("home.cta.title")}</h2>
-          <p>{t("home.cta.description")}</p>
-          <div className="home-cta__action">
-            <svg className="home-cta__sketch" viewBox="0 0 130 90" fill="none" aria-hidden="true" focusable="false">
-              <path d="M8 12C14 63 60 77 82 51C101 27 58 17 65 48C71 70 100 71 119 65M106 55L121 65L108 78" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            <Link className="ui-button ui-button--primary ui-button--lg" to="/jobs"><span>{t("home.cta.action")}</span><ArrowRight size={18} aria-hidden="true" /></Link>
-          </div>
-        </div>
+            </li>
+          ))}
+        </ul>
       </section>
     </SiteShell>
   );
@@ -163,14 +135,16 @@ function HomeJobCard({ job }: { job: JobSummary }) {
   const company = companyPresentationFor(job);
   const location = displayJobLocation(job, i18n.language);
   return (
-    <article className="home-job-card">
+    <article className="landing-job">
       <JobSaveButton job={job} compact />
       <Link to={`/jobs/${job.id}`}>
-        <div className="home-job-card__company"><CompanyLogo job={job} /><span>{company.name}</span></div>
-        <h3>{job.title}</h3>
-        <div className="home-job-card__meta">{location ? <span><MapPin size={16} aria-hidden="true" />{location}</span> : null}{job.employmentType ? <span><BriefcaseBusiness size={16} aria-hidden="true" />{job.employmentType}</span> : null}</div>
-        <span className="home-job-card__source">{job.source.name}</span>
-        <span className="home-job-card__open">{t("home.trending.open")}<ArrowRight size={17} aria-hidden="true" /></span>
+        <span className="landing-job__company"><CompanyLogo job={job} /><span>{company.name}</span></span>
+        <h3>{job.title}{job.promoted ? <span className="job-top-badge">{t("jobs.top")}</span> : null}{isNewJob(job) ? <span className="job-new-badge">{t("jobs.new")}</span> : null}</h3>
+        <span className="landing-job__meta">
+          {location ? <span><MapPin size={15} aria-hidden="true" />{location}</span> : null}
+          {job.employmentType ? <span><BriefcaseBusiness size={15} aria-hidden="true" />{job.employmentType}</span> : null}
+          <SourceTag sourceId={job.source.id} sourceName={job.source.name} />
+        </span>
       </Link>
     </article>
   );
@@ -184,21 +158,12 @@ function topCompanies(jobs: JobSummary[]) {
     if (current) current.count += 1;
     else companies.set(name, { name, count: 1, representative: job });
   });
-  return [...companies.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)).slice(0, 5);
+  return [...companies.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)).slice(0, 8);
 }
 
+
 function preferenceLinks(jobs: JobSummary[]): LandingLink[] {
-  const definitions = [
-    { key: "sales",       query: "продаж",    icon: "/images/categories/01-sales.png",       matches: /(продаж|sales)/i },
-    { key: "engineering", query: "инженер",   icon: "/images/categories/02-engineering.png", matches: /(инженер|engineer|engineering)/i },
-    { key: "finance",     query: "financial", icon: "/images/categories/03-finance.png",     matches: /(финанс|financ)/i },
-    { key: "it",          query: "разработ",  icon: "/images/categories/04-it.png",          matches: /(разработ|developer|backend|\bqa\b|information technology)/i },
-    { key: "aviation",    query: "Air Astana",icon: "/images/categories/05-aviation.png",    matches: /(air astana|pilot|cabin crew|aviation)/i },
-    { key: "customerService", query: "обслужив", icon: "/images/categories/06-support.png", matches: /(обслужив|support|customer|клиент|service|call.?center)/i },
-    { key: "hr",          query: "HR",        icon: "/images/categories/07-hr.png",          matches: /(human resource|\bhr\b|персонал|человеческ|рекру|талант)/i },
-    { key: "marketing",   query: "маркет",    icon: "/images/categories/08-marketing.png",   matches: /(маркет|marketing|market research|brand|smm)/i },
-  ];
-  return definitions.map((item) => ({ key: item.key, icon: item.icon, href: jobsHref({ query: item.query }), count: jobs.filter((job) => item.matches.test(`${job.title} ${job.category ?? ""} ${job.company.name}`)).length }));
+  return categories.map((item) => ({ key: item.key, icon: item.icon, href: jobsHref({ query: item.query }), count: jobs.filter((job) => item.matches.test(`${job.title} ${job.category ?? ""} ${job.company.name}`)).length }));
 }
 
 function jobsHref(params: JobSearchParams) {

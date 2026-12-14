@@ -58,6 +58,11 @@ export function SavedJobsPanel() {
           illustration="/illustrations/empty-saved-jobs.png"
           title={t("saved.emptyTitle")}
           description={t("saved.emptyDescription")}
+          secondary={
+            <Link className="ui-button ui-button--primary ui-button--md" to="/jobs">
+              {t("applications.browse")}
+            </Link>
+          }
         />
       ) : null}
       {saved.data?.length ? (

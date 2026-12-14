@@ -1,0 +1,110 @@
+/* Landing page and auth frame. Loaded after redesign.css. */
+
+/* ---------- Hero: headline + search ---------- */
+.site-shell--landing main > section.landing-hero { padding: 6rem 0 4rem; background: radial-gradient(56rem 28rem at 50% 0%, #e8f1ff 0%, transparent 70%), var(--color-surface); }
+.landing-hero__inner { display: grid; justify-items: center; gap: 2rem; text-align: center; }
+.landing-hero h1 { max-width: 16ch; margin: 0; font-size: clamp(2.25rem, 5vw, 4rem); line-height: 1.05; letter-spacing: -.045em; }
+.landing-hero .market-search--hero { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; gap: 0; width: min(100%, 56rem); margin: 0; padding: .5rem; border: 1px solid var(--color-text-muted); border-radius: 1.25rem; background: var(--color-surface); box-shadow: 0 10px 30px -18px rgb(15 23 42 / .35); text-align: left; }
+.landing-hero .market-search--hero .market-search__field > span:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.landing-hero .market-search--hero .market-search__control,
+.landing-hero .market-search--hero .city-select select { min-height: 3.5rem; border: 0 !important; border-radius: 0 !important; background-color: transparent !important; box-shadow: none !important; font-size: var(--text-18); }
+.site-shell--landing .landing-hero .market-search--hero .market-search__control input, .site-shell--landing .landing-hero .market-search--hero .market-search__control input:focus { min-height: 3.5rem; border: 0; background: transparent; box-shadow: none; }
+.landing-hero .market-search--hero .city-select { border-left: 1px solid var(--color-border); }
+.landing-hero .market-search--hero .market-search__submit { min-height: 3.5rem; padding-inline: 2rem; border-radius: .875rem; font-size: var(--text-18); }
+.landing-quick { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .5rem; max-width: 56rem; }
+.landing-quick > span { margin-right: .25rem; color: var(--color-text-muted); font-size: var(--text-14); font-weight: 600; }
+.landing-quick a { padding: .45rem .9rem; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); color: var(--color-text-primary); font-size: var(--text-14); font-weight: 650; text-decoration: none; }
+.landing-quick a:hover { border-color: var(--color-text-primary); }
+.landing-quick a:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+/* ---------- Top companies: large tiles ---------- */
+.site-shell--landing main > section.landing-companies-section { padding-block: 3rem 1rem; background: none; }
+.landing-companies { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
+.landing-companies a { position: relative; display: grid; justify-items: start; gap: .25rem; min-height: 11rem; padding: 1.5rem; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); color: var(--color-text-primary); text-decoration: none; transition: border-color .15s ease, box-shadow .15s ease; }
+.landing-companies a:hover { border-color: var(--color-text-primary); box-shadow: 0 16px 32px -24px rgb(15 23 42 / .45); }
+.landing-companies a:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.landing-companies .company-logo { margin-bottom: auto; }
+.landing-companies strong { margin-top: 1rem; font-size: var(--text-18); letter-spacing: -.01em; }
+.landing-companies span:not(.company-logo) { color: var(--color-text-muted); font-size: var(--text-14); }
+.landing-companies a > svg { position: absolute; top: 1.5rem; right: 1.5rem; color: var(--color-text-muted); }
+
+@media (max-width: 48rem) {
+  .site-shell--landing main > section.landing-hero { padding: 3rem 0 2.5rem; }
+  .landing-hero .market-search--hero { grid-template-columns: 1fr; gap: .25rem; }
+  .landing-hero .market-search--hero .city-select { border-top: 1px solid var(--color-border); border-left: 0; }
+  .landing-companies { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+  .landing-companies a { min-height: 9rem; padding: 1rem; }
+}
+
+/* ---------- Auth: logo, one card, thin footer ---------- */
+.auth-shell { display: grid; grid-template-rows: auto 1fr auto; min-height: 100vh; background: var(--color-surface); }
+.auth-shell__top { display: flex; justify-content: center; padding: 3.5rem 1rem 2rem; }
+.auth-shell__top .brand__logo { width: 9.5rem; height: auto; }
+.auth-shell__main { display: flex; justify-content: center; align-items: flex-start; padding: 0 1rem 4rem; }
+.auth-shell .auth-panel--simple { width: min(100%, 26rem); margin: 0; padding: 2rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); box-shadow: none; }
+.auth-shell .auth-panel--simple.auth-panel--wide { width: min(100%, 34rem); }
+.auth-shell .auth-panel--simple h1 { margin: 0; font-size: var(--text-24); letter-spacing: -.02em; }
+.auth-shell .auth-panel--wide h1 { margin-bottom: 1.25rem; }
+.auth-lead { margin: .5rem 0 1.5rem; color: var(--color-text-secondary); }
+.auth-shell .auth-google-button { justify-content: center; min-height: 3rem; border: 0; border-radius: 999px; background: var(--color-primary); color: #fff; font-weight: 700; }
+.auth-shell .auth-google-button:hover { background: var(--color-primary-hover); }
+.auth-shell .auth-google-button svg { padding: 3px; border-radius: 50%; background: #fff; }
+.auth-shell .ui-input { min-height: 3rem; border-color: var(--color-text-muted); border-radius: var(--radius-sm); }
+.auth-shell .auth-form > .ui-button { width: 100%; min-height: 3rem; border-radius: 999px; }
+.auth-shell .auth-switch { margin: 1.25rem 0 0; text-align: center; }
+.auth-shell__footer { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; padding: 1rem 1.5rem; border-top: 1px solid var(--color-border); color: var(--color-text-secondary); font-size: var(--text-14); }
+.auth-shell__footer a { color: inherit; text-decoration: none; }
+.auth-shell__footer a:hover { color: var(--color-text-primary); text-decoration: underline; }
+.auth-shell__footer .language-select { margin-left: auto; }
+@media (max-width: 40rem) {
+  .auth-shell__top { padding-top: 2rem; }
+  .auth-shell .auth-panel--simple { padding: 1.5rem 1.25rem; border: 0; }
+}
+
+/* ---------- Hot jobs ---------- */
+.site-shell--landing main > section.landing-section { padding-block: 3rem 1rem; background: none; }
+.landing-jobs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.landing-job { position: relative; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); transition: border-color .15s ease, box-shadow .15s ease; }
+.landing-job:hover { border-color: var(--color-text-primary); box-shadow: 0 16px 32px -24px rgb(15 23 42 / .45); }
+.landing-job > .job-save-button { position: absolute; z-index: 1; top: 1rem; right: 1rem; }
+.landing-job > a { display: grid; gap: .75rem; padding: 1.25rem; color: inherit; text-decoration: none; }
+.landing-job > a:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: var(--radius-lg); }
+.landing-job__company { display: flex; align-items: center; gap: .625rem; padding-right: 3rem; color: var(--color-text-secondary); font-size: var(--text-14); font-weight: 650; }
+.landing-job h3 { margin: 0; font-size: var(--text-18); letter-spacing: -.015em; }
+.landing-job__meta { display: flex; flex-wrap: wrap; gap: .375rem 1rem; color: var(--color-text-muted); font-size: var(--text-13); }
+.landing-job__meta span { display: inline-flex; align-items: center; gap: .3rem; }
+
+/* ---------- Categories: 20 tiles, white icon on a solid colour ---------- */
+.landing-categories { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: .75rem; margin: 0 0 5rem; padding: 0; list-style: none; }
+.landing-category { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .875rem; align-items: center; padding: .875rem 1rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text-primary); text-decoration: none; }
+.landing-category:hover { border-color: var(--color-text-primary); }
+.landing-category:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.landing-category__icon { display: grid; grid-row: 1 / 3; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: .75rem; background: var(--cat, #334155); color: #fff; }
+.landing-category strong { font-size: var(--text-14); line-height: 1.3; }
+.landing-category > span:last-child { color: var(--color-text-muted); font-size: var(--text-13); }
+.landing-category--it { --cat: #2563eb; } .landing-category--sales { --cat: #ea580c; } .landing-category--marketing { --cat: #db2777; }
+.landing-category--finance { --cat: #047857; } .landing-category--engineering { --cat: #475569; } .landing-category--customerService { --cat: #0891b2; }
+.landing-category--hr { --cat: #7c3aed; } .landing-category--aviation { --cat: #0369a1; } .landing-category--logistics { --cat: #b45309; }
+.landing-category--medicine { --cat: #dc2626; } .landing-category--education { --cat: #4f46e5; } .landing-category--design { --cat: #c026d3; }
+.landing-category--construction { --cat: #ca8a04; } .landing-category--retail { --cat: #e11d48; } .landing-category--hospitality { --cat: #9a3412; }
+.landing-category--legal { --cat: #1e293b; } .landing-category--management { --cat: #0f766e; } .landing-category--analytics { --cat: #6d28d9; }
+.landing-category--energy { --cat: #a16207; } .landing-category--telecom { --cat: #0e7490; }
+
+@media (max-width: 64rem) { .landing-jobs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 40rem) { .landing-jobs { grid-template-columns: 1fr; } .landing-categories { grid-template-columns: 1fr 1fr; } .landing-category { grid-template-columns: 1fr; row-gap: .5rem; } .landing-category__icon { grid-row: auto; } }
+
+/* ---------- Sign-up steps ---------- */
+.auth-step { margin: 0 0 .75rem; color: var(--color-text-muted); font-size: var(--text-13); font-weight: 700; }
+.auth-back { display: inline-flex; align-items: center; gap: .375rem; justify-self: start; width: fit-content; margin-bottom: .25rem; padding: .25rem 0; border: 0; background: none; color: var(--color-text-secondary); font: inherit; font-size: var(--text-14); font-weight: 650; cursor: pointer; }
+.auth-back:hover { color: var(--color-text-primary); }
+.auth-back:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.auth-shell .auth-form h1 { margin: 0; font-size: var(--text-24); letter-spacing: -.02em; }
+.auth-shell .auth-form .auth-lead { margin: 0 0 .5rem; overflow-wrap: anywhere; }
+.auth-role-cards { display: grid; gap: .75rem; }
+.auth-role-card { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .875rem; align-items: center; padding: 1.125rem 1.25rem; border: 1px solid var(--color-border-strong); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text-primary); font: inherit; text-align: left; cursor: pointer; }
+.auth-role-card svg { grid-row: 1 / 3; color: var(--color-text-primary); }
+.auth-role-card strong { font-size: var(--text-16); }
+.auth-role-card span { color: var(--color-text-secondary); font-size: var(--text-14); }
+.auth-role-card:hover, .auth-role-card[aria-checked="true"] { border-color: var(--color-text-primary); box-shadow: inset 0 0 0 1px var(--color-text-primary); }
+.auth-role-card:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.auth-shell .auth-form > .ui-button--quiet { width: 100%; }
