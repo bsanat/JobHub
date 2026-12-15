@@ -2,7 +2,9 @@ name: Scheduled Kazakhstan company imports
 
 on:
   schedule:
-    - cron: '*/5 * * * *'
+    # Every 3 hours: company career pages change a few times a day, and a
+    # gentler rate keeps us polite to sites that allowed us to read them.
+    - cron: '17 */3 * * *'
   workflow_dispatch:
 
 permissions:
