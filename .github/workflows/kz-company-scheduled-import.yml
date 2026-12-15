@@ -82,21 +82,27 @@ jobs:
               with open(os.path.join(os.environ['CONFIG_DIR'], source_id + '.json'), 'w', encoding='utf-8') as handle:
                   json.dump(config, handle)
           PY
-          failures=0
+          # One unreachable company site must not hide the others: a failed
+          # source is a warning; the run fails only when no source worked.
+          succeeded=0
+          failed=""
           old_ifs="$IFS"
           IFS=,
           for source_id in $KZ_IMPORT_AUTO_SOURCES; do
             IFS="$old_ifs"
             if "$RUNNER_TEMP/kz-company-import" --config "$config_dir/$source_id.json" --source "$source_id" --once --activate; then
+              succeeded=$((succeeded + 1))
               case "$source_id" in
                 airastana|kcell)
-                  "$RUNNER_TEMP/kz-company-reconcile" --source "$source_id" --once || failures=1
+                  "$RUNNER_TEMP/kz-company-reconcile" --source "$source_id" --once || echo "::warning::Duplicate reconcile failed for $source_id"
                   ;;
               esac
             else
-              failures=1
+              failed="$failed $source_id"
+              echo "::warning::Import failed for $source_id"
             fi
             IFS=,
           done
           IFS="$old_ifs"
-          exit "$failures"
+          echo "Imported sources: $succeeded; failed:${failed:- none}" >> "$GITHUB_STEP_SUMMARY"
+          test "$succeeded" -gt 0
