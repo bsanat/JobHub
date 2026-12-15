@@ -66,12 +66,12 @@
 /* ---------- Landing ---------- */
 .site-shell--landing { --landing-ink: var(--color-text-primary); background: var(--color-background); }
 .site-shell--landing main > section { background: transparent; }
-.site-shell--landing .home-hero { border-bottom: 0; background: var(--gradient-hero), var(--color-surface); }
+.site-shell--landing .home-hero { border-bottom: 0; background: var(--color-surface); }
 .home-shape--blue { display: none; }
 .home-shape--yellow { opacity: .85; }
 .home-hero__inner { min-height: min(44rem, calc(100vh - var(--header-height))); padding-block: clamp(3.5rem, 7vw, 6rem); }
 .home-hero h1 { font-size: clamp(2.6rem, 4.6vw, 4.25rem); line-height: 1.04; letter-spacing: -.04em; }
-.home-hero__copy::before { width: 3.5rem; height: .375rem; border-radius: var(--radius-full); background: linear-gradient(90deg, var(--color-primary), #ffd75a); }
+.home-hero__copy::before { width: 3.5rem; height: .375rem; border-radius: var(--radius-full); background: var(--color-primary); }
 .home-hero__copy > p { color: var(--color-text-secondary); font-size: clamp(var(--text-18), 1.6vw, var(--text-20)); }
 .site-shell--landing .market-search--hero { padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-xl); background: var(--color-surface); box-shadow: var(--shadow-raised); }
 .site-shell--landing .market-search--hero .market-search__control input,
@@ -116,7 +116,7 @@
 .detail-content > header { border-bottom-color: var(--color-border); }
 
 /* ---------- Auth ---------- */
-.site-shell:has(.auth-page) > main { background: var(--gradient-hero), var(--color-background); }
+.site-shell:has(.auth-page) > main { background: var(--color-background); }
 .auth-panel { border-radius: var(--radius-xl); box-shadow: var(--shadow-raised); }
 .role-picker button, .role-picker label { border-radius: var(--radius-md); }
 
@@ -164,7 +164,7 @@ select:not([multiple]):disabled { cursor: not-allowed; opacity: .6; }
 .account-settings__details > div:last-child { border-bottom: 0; }
 .account-settings__details > div:first-child { padding-top: 0; }
 .workbench .vacancy-form { border: 0; background: transparent; box-shadow: none; }
-.workbench .vacancy-form__actions { background: linear-gradient(transparent, var(--color-background) 35%); }
+.workbench .vacancy-form__actions { background: var(--color-background); }
 
 @media (max-width: 64rem) {
   .site-header, .detail-rail, .filter-rail, .jobs-page .filter-rail { position: static; }
