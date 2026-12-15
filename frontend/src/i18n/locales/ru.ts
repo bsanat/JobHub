@@ -709,6 +709,5 @@ export const ru = {
       open: "Открыть",
       closed: "Закрыта",
     },
-    jobCard: { at: "в", stack: "Стек:", todo: "Что делать:", about: "О компании:", apply: "Откликнуться", share: "Поделиться вакансией", linkCopied: "Ссылка скопирована" },
   },
 } as const;
