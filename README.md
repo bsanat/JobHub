@@ -36,11 +36,11 @@ JobHub — сайт вакансий для Казахстана. Соискат
 | --- | --- | --- |
 | Frontend | React, TypeScript, Vite, TanStack Query, React Router, i18next | Сервис Vercel `/` |
 | Backend | Go, Gin, pgx, sqlc | Сервис Vercel `/api/...` |
-| Данные | PostgreSQL, миграции golang-migrate | Отдельный проект Supabase `JobHub Production` |
-| Приватные PDF-резюме | Серверное хранилище | Закрытый bucket Supabase Storage `resumes` |
-| Telegram publisher | PostgreSQL trigger, `pg_net`, `pg_cron`, Go webhook | Supabase вызывает защищённый endpoint Vercel |
+| Данные | PostgreSQL 18, миграции golang-migrate | Neon, проект `floral-frost-85848358`, ветка `production` |
+| Приватные PDF-резюме | S3-совместимое хранилище | Закрытый bucket Neon Object Storage `uploads` |
+| Telegram publisher | Go webhook, `cmd/telegram-publisher` | Триггеры `pg_net`/`pg_cron` работали в Supabase и на Neon не перенесены; publisher выключен |
 
-Секреты находятся только в серверных переменных Vercel, Supabase Vault и,
+Секреты находятся только в серверных переменных Vercel и,
 для резервного GitHub Actions workflow, в GitHub Secrets. Frontend не
 подключается к базе напрямую. Подробнее: [документация publisher](docs/telegram-publisher-webhook.md).
 
@@ -78,7 +78,7 @@ backend и frontend. Без Neon Auth (`NEON_AUTH_BASE_URL`, `VITE_NEON_AUTH_URL
 Остановите процессы через `Ctrl+C`. Docker-режим для отдельной локальной
 PostgreSQL-базы сохранён как `make dev-docker`; для остановки контейнеров
 используйте `make local-down`. Не направляйте seed-команды и разрушающие тесты
-на staging или Production Supabase.
+на тестовые ветки или Production-ветку Neon.
 
 Если backend уже запущен отдельно, не поднимайте второй процесс на том же
 порту. Команды локальной разработки перечислены в
@@ -88,15 +88,17 @@ PostgreSQL-базы сохранён как `make dev-docker`; для остан
 
 Проект Vercel развёрнут из репозитория как два сервиса (`frontend` и
 `backend`). [`vercel.json`](vercel.json) направляет `/api/...` в Go backend,
-а остальные публичные пути — во frontend. Backend использует отдельный
-Production-проект Supabase. При изменении переменных Vercel требуется новый
-deployment.
+а остальные публичные пути — во frontend. Backend использует ветку
+`production` в Neon. При изменении переменных Vercel требуется новый
+deployment. Vercel не применяет миграции: применяйте их на Neon до merge в
+`main` (см. [инструкцию](docs/migration-runbook.md)). Если база отстала от
+кода, `/api/v1/health` отвечает `503 SCHEMA_OUTDATED` с текущей и нужной версией.
 
 Главные серверные переменные Vercel Production:
 
 | Переменная | Назначение |
 | --- | --- |
-| `DATABASE_URL` | Подключение Go API к Production Supabase |
+| `DATABASE_URL` | Подключение Go API к Neon (pooled-хост `-pooler`) |
 | `PGX_QUERY_EXEC_MODE` | Режим pgx для используемого типа подключения |
 | `FRONTEND_ORIGIN` | Разрешённый адрес frontend |
 | `NEON_AUTH_BASE_URL`, `VITE_NEON_AUTH_URL` | Neon Auth: обязательное подтверждение email и Google OAuth |
@@ -132,8 +134,8 @@ deployment.
 - `.env` и настоящие ключи не должны попадать в Git.
 - Доступ к приватным резюме и откликам проверяет Go backend; скрытая кнопка
   в интерфейсе не является проверкой прав.
-- Доступ к схеме `jobhub` через публичные ключи Supabase Data API не
-  предоставляется.
+- Frontend не подключается к базе: схема `jobhub` доступна только Go API,
+  на всех таблицах включён RLS.
 - Для внешних источников нужны отдельно подтверждённые права на хранение,
   показ и повторную публикацию вакансий.
 - В Production размер PDF ограничен лимитом запроса Vercel; локальный лимит

@@ -122,6 +122,9 @@ func validateTarget(raw string) error {
 	if parsed.Port() == "6543" {
 		return errors.New("transaction pooler port 6543 is not allowed; use a direct or session connection on port 5432")
 	}
+	if strings.Contains(strings.ToLower(parsed.Hostname()), "-pooler.") {
+		return errors.New("Neon pooled host is not allowed; use the direct host without -pooler")
+	}
 	if strings.EqualFold(parsed.Query().Get("sslmode"), "disable") {
 		return errors.New("sslmode=disable is not allowed for staging migrations")
 	}

@@ -16,6 +16,8 @@ func TestValidateTarget(t *testing.T) {
 		{"direct postgres", "postgresql://user:secret@example.test:5432/postgres?sslmode=require", true},
 		{"session postgres", "postgres://user:secret@example.test:5432/postgres?sslmode=verify-full", true},
 		{"transaction pooler", "postgresql://user:secret@example.test:6543/postgres?sslmode=require", false},
+		{"neon pooler", "postgresql://user:secret@ep-cool-name-123-pooler.eu-central-1.aws.neon.tech/neondb?sslmode=require", false},
+		{"neon direct", "postgresql://user:secret@ep-cool-name-123.eu-central-1.aws.neon.tech/neondb?sslmode=require", true},
 		{"insecure staging", "postgresql://user:secret@example.test:5432/postgres?sslmode=disable", false},
 		{"not postgres", "https://example.test/database", false},
 	} {

@@ -34,10 +34,10 @@ func PoolConfig(databaseURL, queryExecMode string) (*pgxpool.Config, error) {
 	cfg.MaxConnLifetime = time.Hour
 	cfg.ConnConfig.ConnectTimeout = 5 * time.Second
 
-	// Supabase's transaction pooler (port 6543) does not support prepared
-	// statements. "exec" keeps pgx's extended protocol while avoiding its
-	// prepared-statement cache; direct and session connections can keep the
-	// faster default cache_statement mode.
+	// Transaction poolers (Neon "-pooler" hosts, PgBouncer) may not keep
+	// prepared statements between transactions. "exec" keeps pgx's extended
+	// protocol without its prepared-statement cache and is what Production
+	// uses; direct connections can keep the faster cache_statement mode.
 	switch queryExecMode {
 	case "cache_statement":
 		cfg.ConnConfig.DefaultQueryExecMode = pgx.QueryExecModeCacheStatement

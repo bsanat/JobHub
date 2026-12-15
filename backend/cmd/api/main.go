@@ -77,6 +77,10 @@ func run(logger *slog.Logger) error {
 		}
 	}
 	candidateService := candidates.NewService(candidates.NewPostgresStore(pool), resumeFiles)
+	if state, err := services.NewHealthService(pool).Schema(ctx); err != nil {
+		// Do not stop: public pages that need no new tables keep working.
+		logger.Error("database schema is behind the code; apply backend/migrations before using this build", "error", err, "current", state.Current, "expected", state.Expected, "dirty", state.Dirty)
+	}
 	companyStore := companies.NewPostgresStore(pool, cfg.Environment == "production")
 	growthDeps, alertWorker := startGrowth(ctx, pool, logger, cfg.Environment == "production")
 	if err := startAggregator(ctx, pool, logger, adminNotifier(alertWorker, growthDeps, logger)); err != nil {

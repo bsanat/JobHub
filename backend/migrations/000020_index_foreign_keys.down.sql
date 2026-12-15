@@ -1,0 +1,9 @@
+DROP INDEX IF EXISTS jobhub.applications_job_id_idx;
+DROP INDEX IF EXISTS jobhub.applications_resume_id_idx;
+DROP INDEX IF EXISTS jobhub.application_status_events_actor_user_id_idx;
+DROP INDEX IF EXISTS jobhub.candidate_skills_skill_id_idx;
+DROP INDEX IF EXISTS jobhub.saved_jobs_job_id_idx;
+DROP INDEX IF EXISTS jobhub.jobs_created_by_user_id_idx;
+DROP INDEX IF EXISTS jobhub.admin_audit_events_admin_user_id_idx;
+DROP INDEX IF EXISTS jobhub.company_domain_claims_company_id_idx;
+DROP INDEX IF EXISTS jobhub.external_applies_job_id_idx;
