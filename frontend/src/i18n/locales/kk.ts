@@ -707,5 +707,6 @@ export const kk = {
       open: "Ашу",
       closed: "Жабылған",
     },
+    jobCard: { apply: "Өтінім беру", share: "Вакансиямен бөлісу", linkCopied: "Сілтеме көшірілді" },
   },
 } as const;

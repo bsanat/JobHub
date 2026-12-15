@@ -1,4 +1,4 @@
-import { Building2, House, MapPin } from "lucide-react";
+import { Building2, House, MapPin, Share2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router-dom";
 import type { JobSummary } from "../../api/models/job";
@@ -9,6 +9,7 @@ import { companyPresentationFor } from "../../lib/companyPresentation";
 import { CompanyLogo } from "./CompanyLogo";
 import { SourceTag } from "./SourceTag";
 import { isNewJob } from "../../lib/jobSource";
+import { useToast } from "../ui/useToast";
 
 export function MarketplaceJobRow({ job }: { job: JobSummary }) {
   const { t, i18n } = useTranslation();
@@ -19,6 +20,20 @@ export function MarketplaceJobRow({ job }: { job: JobSummary }) {
   const detailTarget = { pathname: `/jobs/${job.id}` };
   const detailState = { from: `${location.pathname}${location.search}` };
   const tags = [...new Set(job.tags.filter(Boolean))];
+  const toast = useToast();
+
+  const share = async () => {
+    const url = `${window.location.origin}/jobs/${job.id}`;
+    try {
+      if (navigator.share) await navigator.share({ title: job.title, url });
+      else {
+        await navigator.clipboard.writeText(url);
+        toast.showToast({ title: t("jobCard.linkCopied") });
+      }
+    } catch {
+      // The visitor closed the share sheet: nothing to report.
+    }
+  };
 
   return (
     <article className="job-row job-row--offer">
@@ -38,6 +53,10 @@ export function MarketplaceJobRow({ job }: { job: JobSummary }) {
         {job.workMode ? <span className="job-offer__mode"><House size={15} aria-hidden="true" />{t(`employer.workModes.${job.workMode}`)}</span> : null}
         {job.company.id ? <Link className="job-offer__company" to={`/companies/${job.company.id}`} aria-label={`${t("companies.openProfile")}: ${company.name || t("common.notProvided")}`}><Building2 size={15} aria-hidden="true" />{company.name || t("common.notProvided")}</Link> : <span><Building2 size={15} aria-hidden="true" />{company.name || t("common.notProvided")}</span>}
         <span><MapPin size={15} aria-hidden="true" />{displayJobLocation(job, i18n.language) || t("common.notProvided")}</span>
+      </div>
+      <div className="job-offer__actions">
+        <Link className="job-offer__apply" to={detailTarget} state={detailState}>{t("jobCard.apply")}</Link>
+        <button type="button" className="job-offer__icon" onClick={() => void share()} aria-label={t("jobCard.share")}><Share2 size={18} aria-hidden="true" /></button>
         <JobSaveButton job={job} compact icon="heart" />
       </div>
     </article>

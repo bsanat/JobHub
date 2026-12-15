@@ -114,3 +114,12 @@
   .alert-subscribe { grid-template-columns: minmax(0, 1fr); }
   .admin-row--report { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Apply, share and save under a vacancy in lists. */
+.job-offer__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); grid-column: 1 / -1; }
+.job-offer__apply { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0 var(--space-5); border-radius: var(--radius-sm); background: var(--color-text-primary); color: #fff; font-weight: 700; text-decoration: none; }
+.job-offer__apply:hover { background: #1e293b; }
+.job-offer__apply:focus-visible, .job-offer__icon:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.job-offer__icon { display: inline-grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text-primary); cursor: pointer; }
+.job-offer__icon:hover { border-color: var(--color-border-strong); }
+@media (max-width: 640px) { .job-offer__apply { flex: 1; } }
