@@ -41,7 +41,8 @@ func (l Links) JobURL(id string) string {
 // company, format and salary, then requirements, duties and what the company
 // offers as short paragraphs, hashtags and the Telegram channel link. It
 // always fits the Threads limit. The whole description goes in the text
-// attachment (FormatAttachment), the vacancy link in a reply (FormatReply).
+// attachment (FormatAttachment). There is no site link: vacancies are
+// opened from the Telegram channel.
 func FormatPost(v Vacancy, links Links) string {
 	lines := []string{"🚀 " + clean(v.Title, 140)}
 	city := cityName(v.Location)
@@ -112,15 +113,6 @@ func FormatAttachment(v Vacancy) string {
 		text = string(r[:MaxAttachmentLength-100]) + "…"
 	}
 	return text
-}
-
-// FormatReply is the comment under the post with the links.
-func FormatReply(v Vacancy, links Links) string {
-	lines := []string{"Подробнее и отклик: " + links.JobURL(v.ID)}
-	if links.ChannelURL != "" {
-		lines = append(lines, "", "🔔 Подпишитесь на наш Telegram-канал, чтобы первыми узнавать о подходящих вакансиях: "+links.ChannelURL)
-	}
-	return strings.Join(lines, "\n")
 }
 
 // Length counts a text the way Threads does: one per character, and an emoji

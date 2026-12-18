@@ -82,14 +82,6 @@ func (p *Publisher) RunOnce(ctx context.Context) (Result, error) {
 		}
 		post := Post{Text: FormatPost(*job, p.Config.Links), Attachment: FormatAttachment(*job), TopicTag: p.Config.TopicTag}
 		mediaID, known, err := p.post(ctx, token, profile.ID, post)
-		if err == nil {
-			// The links go in a comment under the post. The post is already
-			// public, so a failed comment is only logged.
-			reply := Post{Text: FormatReply(*job, p.Config.Links), ReplyTo: mediaID}
-			if _, _, replyErr := p.post(ctx, token, profile.ID, reply); replyErr != nil {
-				p.logger().Warn("threads link comment failed", "job_id", job.ID, "error", replyErr.Error())
-			}
-		}
 		switch {
 		case err == nil:
 			if err := p.Store.MarkSent(ctx, job.ID, mediaID); err != nil {

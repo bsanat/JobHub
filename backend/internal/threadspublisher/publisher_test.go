@@ -33,14 +33,8 @@ func TestFormatPostHasVacancyAndReplyHasLinks(t *testing.T) {
 			t.Fatalf("post misses %q:\n%s", want, post)
 		}
 	}
-	reply := FormatReply(v, testLinks)
-	for _, want := range []string{"Подробнее и отклик: https://jobhub.example/jobs/job-1", "Подпишитесь", "https://t.me/jobhub_channel"} {
-		if !strings.Contains(reply, want) {
-			t.Fatalf("reply misses %q:\n%s", want, reply)
-		}
-	}
-	if strings.Contains(reply, "Все вакансии") {
-		t.Fatalf("reply still lists all vacancies:\n%s", reply)
+	if strings.Contains(post, "jobhub.example") {
+		t.Fatalf("post links to the site:\n%s", post)
 	}
 }
 
@@ -188,8 +182,8 @@ func TestRunOnceSeedsTokenAndPostsBatch(t *testing.T) {
 	if res.Sent != 2 || len(store.sent) != 2 || store.savedToken != "env" {
 		t.Fatalf("res=%+v sent=%v saved=%q", res, store.sent, store.savedToken)
 	}
-	if len(api.posts) != 4 || api.posts[0].TopicTag != "Вакансии" || api.posts[1].ReplyTo != "m1" ||
-		!strings.Contains(api.posts[1].Text, "https://jobhub.example/jobs/a") {
+	if len(api.posts) != 2 || api.posts[0].TopicTag != "Вакансии" || api.posts[1].ReplyTo != "" ||
+		strings.Contains(api.posts[0].Text, "https://jobhub.example") {
 		t.Fatalf("posts = %+v", api.posts)
 	}
 }
