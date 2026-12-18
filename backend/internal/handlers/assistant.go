@@ -1,0 +1,145 @@
+package handlers
+
+import (
+	"context"
+	"errors"
+	"io"
+	"log/slog"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"jobhub-ai/backend/internal/assistant"
+	"jobhub-ai/backend/internal/auth"
+	"jobhub-ai/backend/internal/candidates"
+)
+
+// AssistantStore is what the assistant routes read besides the model.
+type AssistantStore interface {
+	Jobs(ctx context.Context, limit int) ([]assistant.Job, error)
+	Remaining(ctx context.Context, userID string, perUser int, now time.Time) (int, error)
+}
+
+const (
+	assistantJobPool       = 150
+	assistantMaxResume     = 5 << 20
+	assistantMaxInstrRunes = 500
+	assistantTimeout       = 150 * time.Second
+)
+
+func RegisterAssistantRoutes(router *gin.Engine, service *assistant.Service, store AssistantStore, people *candidates.Service, authService auth.Service, logger *slog.Logger, origin string) {
+	read := []gin.HandlerFunc{RequireRole(authService, auth.RoleJobSeeker)}
+	write := []gin.HandlerFunc{RequireTrustedOrigin(origin), RequireRole(authService, auth.RoleJobSeeker), RequireCSRF(authService)}
+	router.GET("/api/v1/assistant", append(read, assistantStatus(service, store, logger))...)
+	router.POST("/api/v1/assistant/review", append(write, assistantReview(service, store, people, logger))...)
+}
+
+func assistantStatus(service *assistant.Service, store AssistantStore, logger *slog.Logger) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if !service.Configured() {
+			c.JSON(http.StatusOK, gin.H{"configured": false, "remaining": 0, "daily_limit": 0})
+			return
+		}
+		remaining, err := store.Remaining(c.Request.Context(), currentUser(c).ID, service.PerUser, time.Now())
+		if err != nil {
+			logger.Error("assistant status failed", "error", err)
+			c.JSON(http.StatusInternalServerError, gin.H{"error": gin.H{"code": "INTERNAL_ERROR", "message": "Assistant status is unavailable"}})
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{"configured": true, "remaining": remaining, "daily_limit": service.PerUser})
+	}
+}
+
+type assistantRequest struct {
+	Language    string `json:"language"`
+	Instruction string `json:"instruction"`
+}
+
+func assistantReview(service *assistant.Service, store AssistantStore, people *candidates.Service, logger *slog.Logger) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		var body assistantRequest
+		if !decodeJSON(c, &body) {
+			return
+		}
+		body.Instruction = strings.TrimSpace(body.Instruction)
+		if len([]rune(body.Instruction)) > assistantMaxInstrRunes || (body.Language != "ru" && body.Language != "kk") {
+			c.JSON(http.StatusBadRequest, gin.H{"error": gin.H{"code": "VALIDATION_ERROR", "message": "Language must be ru or kk and the instruction at most 500 characters"}})
+			return
+		}
+		if !service.Configured() {
+			writeAssistantError(c, logger, assistant.ErrNotConfigured)
+			return
+		}
+		// The model can take a minute; this route alone may outlive the server's
+		// usual write timeout.
+		_ = http.NewResponseController(c.Writer).SetWriteDeadline(time.Now().Add(assistantTimeout + 10*time.Second))
+		ctx, cancel := context.WithTimeout(c.Request.Context(), assistantTimeout)
+		defer cancel()
+		userID := currentUser(c).ID
+		profile, err := people.Store().GetProfile(ctx, userID)
+		if err != nil {
+			writeCandidateError(c, logger, err)
+			return
+		}
+		pdf := ownResumePDF(ctx, people, userID, logger)
+		if len(pdf) == 0 && emptyProfile(profile) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": gin.H{"code": "AI_PROFILE_EMPTY", "message": "Upload a resume or fill in the profile first"}})
+			return
+		}
+		jobs, err := store.Jobs(ctx, assistantJobPool)
+		if err != nil {
+			logger.Error("assistant jobs failed", "error", err)
+			c.JSON(http.StatusInternalServerError, gin.H{"error": gin.H{"code": "INTERNAL_ERROR", "message": "Vacancies are unavailable"}})
+			return
+		}
+		result, err := service.Review(ctx, userID, assistant.Request{Profile: profile, ResumePDF: pdf, Jobs: jobs, Language: body.Language, Instruction: body.Instruction})
+		if err != nil {
+			writeAssistantError(c, logger, err)
+			return
+		}
+		c.JSON(http.StatusOK, result)
+	}
+}
+
+// ownResumePDF returns the uploaded resume, or nothing when there is none or it
+// cannot be read: the assistant then works from the profile alone.
+func ownResumePDF(ctx context.Context, people *candidates.Service, userID string, logger *slog.Logger) []byte {
+	r, file, err := people.OpenOwnResume(ctx, userID)
+	if err != nil {
+		if !errors.Is(err, candidates.ErrNotFound) {
+			logger.Warn("assistant could not open the resume", "error", err)
+		}
+		return nil
+	}
+	defer file.Close()
+	if r.ContentType != "application/pdf" {
+		return nil
+	}
+	data, err := io.ReadAll(io.LimitReader(file, assistantMaxResume+1))
+	if err != nil || len(data) > assistantMaxResume {
+		return nil
+	}
+	return data
+}
+
+func emptyProfile(p candidates.Profile) bool {
+	return strings.TrimSpace(p.About) == "" && strings.TrimSpace(p.CurrentPosition) == "" && strings.TrimSpace(p.DesiredPosition) == "" &&
+		len(p.Skills) == 0 && len(p.WorkExperience) == 0
+}
+
+func writeAssistantError(c *gin.Context, logger *slog.Logger, err error) {
+	switch {
+	case errors.Is(err, assistant.ErrNotConfigured):
+		c.JSON(http.StatusServiceUnavailable, gin.H{"error": gin.H{"code": "AI_NOT_CONFIGURED", "message": "The AI assistant is not configured"}})
+	case errors.Is(err, assistant.ErrUserLimit):
+		c.JSON(http.StatusTooManyRequests, gin.H{"error": gin.H{"code": "AI_DAILY_LIMIT", "message": "Daily assistant limit reached"}})
+	case errors.Is(err, assistant.ErrSiteLimit):
+		c.JSON(http.StatusTooManyRequests, gin.H{"error": gin.H{"code": "AI_BUSY", "message": "The assistant is busy today"}})
+	case errors.Is(err, assistant.ErrRefused):
+		c.JSON(http.StatusUnprocessableEntity, gin.H{"error": gin.H{"code": "AI_REFUSED", "message": "The assistant could not process this request"}})
+	default:
+		logger.Error("assistant review failed", "error", err)
+		c.JSON(http.StatusBadGateway, gin.H{"error": gin.H{"code": "AI_FAILED", "message": "The assistant is temporarily unavailable"}})
+	}
+}

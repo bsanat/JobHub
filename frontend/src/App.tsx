@@ -22,6 +22,7 @@ const SavedPage = lazy(() => import("./pages/SavedPage").then((module) => ({ def
 const ApplicationsPage = lazy(() => import("./pages/ApplicationsPage").then((module) => ({ default: module.ApplicationsPage })));
 const EmployerApplicantsPage = lazy(() => import("./pages/EmployerApplicantsPage").then((module) => ({ default: module.EmployerApplicantsPage })));
 const ResumePage = lazy(() => import("./pages/ResumePage").then((module) => ({ default: module.ResumePage })));
+const AssistantPage = lazy(() => import("./pages/AssistantPage").then((module) => ({ default: module.AssistantPage })));
 const AlertLinkPage = lazy(() => import("./pages/AlertLinkPage").then((module) => ({ default: module.AlertLinkPage })));
 const NotFoundPage = lazy(() => import("./pages/NotFoundPage").then((module) => ({ default: module.NotFoundPage })));
 const CompaniesPage = lazy(() => import("./pages/CompaniesPage").then((module) => ({ default: module.CompaniesPage })));
@@ -64,6 +65,7 @@ export default function App() {
           <Route path="/saved-companies" element={<ProtectedRoute role="job_seeker"><Navigate to="/saved?tab=companies" replace /></ProtectedRoute>} />
           <Route path="/applications" element={<ProtectedRoute role="job_seeker"><ApplicationsPage /></ProtectedRoute>} />
           <Route path="/resume" element={<ProtectedRoute role="job_seeker"><ResumePage /></ProtectedRoute>} />
+          <Route path="/assistant" element={<ProtectedRoute role="job_seeker"><AssistantPage /></ProtectedRoute>} />
           <Route path="/preferences" element={<ProtectedRoute role="job_seeker"><Navigate to="/resume#preferences" replace /></ProtectedRoute>} />
           <Route path="/employer" element={<ProtectedRoute role="employer"><EmployerPage /></ProtectedRoute>} />
           <Route path="/employer/vacancies" element={<ProtectedRoute role="employer"><EmployerVacanciesPage /></ProtectedRoute>} />

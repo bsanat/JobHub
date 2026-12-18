@@ -1,5 +1,5 @@
 import type { PropsWithChildren } from "react";
-import { Bookmark, FileText, Send, Settings2, UserRound } from "lucide-react";
+import { Bookmark, FileText, Send, Settings2, Sparkles, UserRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { UserAvatar } from "./UserAvatar";
@@ -9,6 +9,7 @@ import { useAuth } from "../../app/authContext";
 const destinations = [
   ["/profile", "workspace.nav.profile", UserRound],
   ["/resume", "workspace.nav.resume", FileText],
+  ["/assistant", "workspace.nav.assistant", Sparkles],
   ["/saved", "savedPage.title", Bookmark],
   ["/applications", "applications.title", Send],
   ["/account", "employer.account", Settings2],
