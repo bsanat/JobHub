@@ -1,9 +1,9 @@
 name: Threads vacancy publisher
 
-# One vacancy every two hours from 09:15 to 21:15 Almaty time (7 posts a day).
+# One vacancy every hour from 08:15 to 22:15 Almaty time (15 posts a day).
 on:
   schedule:
-    - cron: '15 4-16/2 * * *'
+    - cron: '15 3-17 * * *'
   workflow_dispatch:
 
 permissions:

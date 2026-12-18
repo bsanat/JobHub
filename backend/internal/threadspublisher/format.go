@@ -59,24 +59,7 @@ func FormatPost(v Vacancy, _ Links) string {
 	if salary := clean(salaryText(v), 60); salary != "" {
 		lines = append(lines, "💰 "+salary)
 	}
-	head := strings.Join(lines, "\n")
-	desc := requirementsFirst(strings.Join(strings.Fields(v.Description), " "))
-	if desc == "" {
-		return head
-	}
-	room := MaxPostLength - Length(head) - Length("\n\n📝 ") - 2
-	runes := []rune(desc)
-	for room > 20 && Length(string(runes)) > room {
-		cut := len(runes) - (Length(string(runes)) - room) - 1
-		if cut < 1 {
-			cut = 1
-		}
-		runes = []rune(strings.TrimSpace(string(runes[:cut])) + "…")
-	}
-	if room <= 20 {
-		return head
-	}
-	return head + "\n\n📝 " + string(runes)
+	return fitSections(strings.Join(lines, "\n"), parseSections(v.Description))
 }
 
 // MaxAttachmentLength is the Threads limit for a text attachment.
@@ -199,26 +182,3 @@ var requirementMarkers = []string{
 
 // Page text that some company sites add after the vacancy itself.
 var tailMarkers = []string{"поделиться скопировать ссылку", "этапы отбора"}
-
-// requirementsFirst starts the text at the requirements section when there is
-// one, so the post shows what the candidate needs and not page boilerplate.
-func requirementsFirst(desc string) string {
-	lower := strings.ToLower(desc)
-	for _, marker := range tailMarkers {
-		if i := strings.Index(lower, marker); i > 0 {
-			desc, lower = desc[:i], lower[:i]
-		}
-	}
-	best := -1
-	for _, marker := range requirementMarkers {
-		if i := strings.Index(lower, marker); i >= 0 && (best < 0 || i < best) {
-			best = i
-		}
-	}
-	if best > 0 {
-		desc = desc[best:]
-	}
-	desc = strings.ReplaceAll(desc, "## ", "")
-	desc = strings.ReplaceAll(desc, " - ", " • ")
-	return strings.TrimSpace(strings.TrimPrefix(desc, "- "))
-}

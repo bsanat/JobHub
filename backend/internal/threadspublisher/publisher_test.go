@@ -28,9 +28,26 @@ func TestFormatPostHasVacancyAndReplyHasLinks(t *testing.T) {
 		t.Fatalf("attachment = %q", FormatAttachment(v))
 	}
 	for _, want := range []string{
-		"💼 Backend-разработчик (Go)", "🏢 Kaspi.kz", "📍 Алматы · Гибрид", "💰 от 800 000 ₸", "📝 Требования: опыт Go",
+		"💼 Backend-разработчик (Go)", "🏢 Kaspi.kz", "📍 Алматы · Гибрид", "💰 от 800 000 ₸", "✅ Требования:\n• Опыт Go от 3 лет\n• PostgreSQL",
 		"https://jobhub.example/jobs/job-1", "https://t.me/jobhub_channel", "Подпишитесь", "🌐 Все вакансии: https://jobhub.example",
 	} {
+		if !strings.Contains(text, want) {
+			t.Fatalf("post misses %q:\n%s", want, text)
+		}
+	}
+}
+
+func TestFormatPostOrdersSectionsAsParagraphs(t *testing.T) {
+	text := FormatPost(Vacancy{ID: "1", Title: "Кладовщик", Description: "## Условия\n- График 2/2\n## Требования:\n- Знание 1С\n## Обязанности:\n- Приём товара\n- Инвентаризация"}, testLinks)
+	want := "💼 Кладовщик\n\n📋 Обязанности:\n• Приём товара\n• Инвентаризация\n\n✅ Требования:\n• Знание 1С\n\n🎁 Условия:\n• График 2/2"
+	if text != want {
+		t.Fatalf("got:\n%s\nwant:\n%s", text, want)
+	}
+}
+
+func TestFormatPostSplitsOneLineDescription(t *testing.T) {
+	text := FormatPost(Vacancy{ID: "1", Title: "Оператор", Description: "Мы ждем от тебя Любовь к общению; Грамотная речь; Гибкость. Будет преимуществом Опыт в продажах."}, testLinks)
+	for _, want := range []string{"✅ Мы ждем от тебя:\n• Любовь к общению\n• Грамотная речь\n• Гибкость", "Будет преимуществом:\n• Опыт в продажах"} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("post misses %q:\n%s", want, text)
 		}
@@ -50,7 +67,7 @@ func TestFormatPostFitsThreadsLimit(t *testing.T) {
 		Company: strings.Repeat("Компания ", 20), Location: strings.Repeat("Город ", 20),
 		SalaryRaw: strings.Repeat("9", 80), SalaryVisible: true, Description: strings.Repeat("Обязанности и требования. ", 100),
 	}, testLinks)
-	if Length(text) > MaxPostLength || !strings.Contains(text, "📝") {
+	if Length(text) > MaxPostLength || !strings.Contains(text, "📌 О вакансии:\n• ") {
 		t.Fatalf("post is %d long, limit %d:\n%s", Length(text), MaxPostLength, text)
 	}
 }
