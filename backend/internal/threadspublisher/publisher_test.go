@@ -34,10 +34,13 @@ func TestFormatPostHasVacancyAndReplyHasLinks(t *testing.T) {
 		}
 	}
 	reply := FormatReply(v, testLinks)
-	for _, want := range []string{"https://jobhub.example/jobs/job-1", "🌐 Все вакансии: https://jobhub.example"} {
+	for _, want := range []string{"Подробнее и отклик: https://jobhub.example/jobs/job-1", "Подпишитесь", "https://t.me/jobhub_channel"} {
 		if !strings.Contains(reply, want) {
 			t.Fatalf("reply misses %q:\n%s", want, reply)
 		}
+	}
+	if strings.Contains(reply, "Все вакансии") {
+		t.Fatalf("reply still lists all vacancies:\n%s", reply)
 	}
 }
 

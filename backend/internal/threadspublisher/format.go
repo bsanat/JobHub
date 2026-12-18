@@ -120,9 +120,6 @@ func FormatReply(v Vacancy, links Links) string {
 	if links.ChannelURL != "" {
 		lines = append(lines, "", "🔔 Подпишитесь на наш Telegram-канал, чтобы первыми узнавать о подходящих вакансиях: "+links.ChannelURL)
 	}
-	if links.SiteURL != "" {
-		lines = append(lines, "🌐 Все вакансии: "+strings.TrimRight(links.SiteURL, "/"))
-	}
 	return strings.Join(lines, "\n")
 }
 
