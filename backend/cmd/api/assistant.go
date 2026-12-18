@@ -13,7 +13,7 @@ import (
 	"jobhub-ai/backend/internal/handlers"
 )
 
-// registerAssistant adds the AI resume assistant. Without ANTHROPIC_API_KEY the
+// registerAssistant adds the AI resume assistant. Without GEMINI_API_KEY the
 // routes stay up and answer "not configured", so the page can say so.
 func registerAssistant(router *gin.Engine, pool *pgxpool.Pool, people *candidates.Service, authService auth.Service, logger *slog.Logger, origin string, production bool) {
 	store := assistant.NewStore(pool, production)
@@ -22,10 +22,10 @@ func registerAssistant(router *gin.Engine, pool *pgxpool.Pool, people *candidate
 		PerUser: envLimit("AI_ASSISTANT_DAILY_LIMIT", 5),
 		PerSite: envLimit("AI_ASSISTANT_SITE_DAILY_LIMIT", 200),
 	}
-	if key := os.Getenv("ANTHROPIC_API_KEY"); key != "" {
-		service.Model = assistant.NewClaude(key)
+	if key := os.Getenv("GEMINI_API_KEY"); key != "" {
+		service.Model = assistant.NewGemini(key, os.Getenv("GEMINI_MODEL"))
 	} else {
-		logger.Info("AI assistant disabled: ANTHROPIC_API_KEY is not set")
+		logger.Info("AI assistant disabled: GEMINI_API_KEY is not set")
 	}
 	handlers.RegisterAssistantRoutes(router, service, store, people, authService, logger, origin)
 }

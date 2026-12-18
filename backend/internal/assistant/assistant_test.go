@@ -138,3 +138,29 @@ func TestDayFollowsAlmatyMidnight(t *testing.T) {
 		t.Fatalf("day = %s", got)
 	}
 }
+
+type pickyModel struct{ calls []int }
+
+func (m *pickyModel) Answer(_ context.Context, _, user string, pdf []byte) (string, error) {
+	m.calls = append(m.calls, len(pdf))
+	if len(pdf) > 0 {
+		return "", ErrBadFile
+	}
+	if !strings.Contains(user, "has not uploaded a PDF") {
+		return "", errors.New("prompt still mentions the PDF")
+	}
+	return goodAnswer, nil
+}
+
+func TestBrokenPDFFallsBackToProfile(t *testing.T) {
+	model := &pickyModel{}
+	req := request()
+	req.ResumePDF = []byte("%PDF-broken")
+	s := &Service{Model: model, Limits: &fakeLimits{}, PerUser: 3, PerSite: 10}
+	if _, err := s.Review(context.Background(), "u1", req); err != nil {
+		t.Fatal(err)
+	}
+	if len(model.calls) != 2 || model.calls[0] == 0 || model.calls[1] != 0 {
+		t.Fatalf("calls = %v", model.calls)
+	}
+}

@@ -21,6 +21,8 @@ var (
 	ErrSiteLimit     = errors.New("site-wide assistant limit reached")
 	ErrRefused       = errors.New("model declined the request")
 	ErrBadAnswer     = errors.New("model returned an unusable answer")
+	// ErrBadFile means the model could not read the attached resume PDF.
+	ErrBadFile = errors.New("model could not read the resume file")
 )
 
 // Fields a suggestion may change. They map one to one onto profile fields.
@@ -126,6 +128,11 @@ func (s *Service) Review(ctx context.Context, userID string, req Request) (Resul
 
 func (s *Service) review(ctx context.Context, req Request) (Result, error) {
 	raw, err := s.Model.Answer(ctx, systemPrompt, userPrompt(req), req.ResumePDF)
+	if errors.Is(err, ErrBadFile) && len(req.ResumePDF) > 0 {
+		// A broken PDF should not cost the user the whole review.
+		req.ResumePDF = nil
+		raw, err = s.Model.Answer(ctx, systemPrompt, userPrompt(req), nil)
+	}
 	if err != nil {
 		return Result{}, err
 	}
