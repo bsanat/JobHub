@@ -7,6 +7,7 @@ import { Link, useParams } from "react-router-dom";
 import { useAuth } from "../app/authContext";
 import { repositories } from "../api/repositories";
 import { CompanyIdentity } from "../components/companies/CompanyIdentity";
+import { TelegramFollowLink } from "../components/companies/TelegramFollowLink";
 import { Button } from "../components/ui/Button";
 import { EmptyState, ErrorState, JobListSkeleton } from "../components/ui/Feedback";
 import { SiteShell } from "../layouts/SiteShell";
@@ -56,6 +57,7 @@ export function CompanyProfilePage() {
             <CompanyIdentity company={detail.data} size="hero" verifiedLabel={t("companies.verified")} />
             <div className="company-hero__actions">
               {canFollow ? <Button variant={followState.data ? "secondary" : "primary"} leadingIcon={followState.data ? <UserCheck size={18} /> : <UserPlus size={18} />} isLoading={follow.isPending || followState.isPending} onClick={() => follow.mutate()}>{followState.data ? t("companies.following") : t("companies.follow")}</Button> : null}
+              <TelegramFollowLink companyId={detail.data.id} />
               {detail.data.websiteUrl ? <a className="ui-button ui-button--secondary ui-button--md" href={detail.data.websiteUrl} target="_blank" rel="noreferrer"><ExternalLink size={18} aria-hidden="true" /><span>{t("companies.website")}</span></a> : null}
             </div>
           </section>

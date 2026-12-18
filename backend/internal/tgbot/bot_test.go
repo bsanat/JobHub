@@ -14,14 +14,58 @@ import (
 )
 
 type memStore struct {
-	subs map[int64]Subscriber
-	jobs []Job
+	subs      map[int64]Subscriber
+	jobs      []Job
+	companies []Company
+}
+
+func (m *memStore) company(id string) (Company, bool) {
+	for _, c := range m.companies {
+		if c.ID == id {
+			return c, true
+		}
+	}
+	return Company{}, false
+}
+func (m *memStore) ToggleCompany(_ context.Context, id int64, company string) (Subscriber, error) {
+	s, ok := m.subs[id]
+	if _, known := m.company(company); !ok || !known {
+		return s, ErrNotFound
+	}
+	if i := slices.Index(s.Companies, company); i >= 0 {
+		s.Companies = slices.Delete(s.Companies, i, i+1)
+	} else {
+		s.Companies = append(s.Companies, company)
+	}
+	m.subs[id] = s
+	return s, nil
+}
+func (m *memStore) FollowCompany(_ context.Context, id int64, company string) (Subscriber, error) {
+	s, ok := m.subs[id]
+	if _, known := m.company(company); !ok || !known {
+		return s, ErrNotFound
+	}
+	if !slices.Contains(s.Companies, company) {
+		s.Companies = append(s.Companies, company)
+	}
+	m.subs[id] = s
+	return s, nil
+}
+func (m *memStore) TopCompanies(context.Context, int) ([]Company, error) { return m.companies, nil }
+func (m *memStore) CompanyNames(_ context.Context, ids []string) ([]Company, error) {
+	var out []Company
+	for _, id := range ids {
+		if c, ok := m.company(id); ok {
+			out = append(out, c)
+		}
+	}
+	return out, nil
 }
 
 func (m *memStore) Register(_ context.Context, s Subscriber) (Subscriber, error) {
 	old, ok := m.subs[s.ChatID]
 	if ok {
-		s.Categories, s.CityID, s.LastNotifiedAt = old.Categories, old.CityID, old.LastNotifiedAt
+		s.Categories, s.Companies, s.CityID, s.LastNotifiedAt = old.Categories, old.Companies, old.CityID, old.LastNotifiedAt
 	}
 	s.Status = "active"
 	m.subs[s.ChatID] = s
@@ -46,7 +90,7 @@ func (m *memStore) ToggleCategory(_ context.Context, id int64, key string) (Subs
 }
 func (m *memStore) ClearCategories(_ context.Context, id int64) (Subscriber, error) {
 	s := m.subs[id]
-	s.Categories = nil
+	s.Categories = []string{"all"}
 	m.subs[id] = s
 	return s, nil
 }
@@ -233,5 +277,55 @@ func TestStopAndUnknownCommands(t *testing.T) {
 	bot.Handle(ctx, update(t, press(9, "c:it")))
 	if len(store.subs[9].Categories) != 0 {
 		t.Fatal("stopped person cannot change categories")
+	}
+}
+
+const kaspi = "11111111-1111-1111-1111-111111111111"
+
+func TestFollowCompanyFromSite(t *testing.T) {
+	now := time.Date(2026, 12, 18, 12, 0, 0, 0, time.UTC)
+	store := &memStore{subs: map[int64]Subscriber{}, companies: []Company{{ID: kaspi, Name: "Kaspi.kz"}}}
+	tg := &fakeTelegram{}
+	bot := newBot(store, tg, now)
+	ctx := context.Background()
+	bot.Handle(ctx, update(t, text(5, "/start co_"+kaspi)))
+	if !slices.Equal(store.subs[5].Companies, []string{kaspi}) || !strings.Contains(tg.sent[0].text, "Kaspi.kz") {
+		t.Fatalf("follow = %+v, %q", store.subs[5], tg.sent[0].text)
+	}
+	bot.Handle(ctx, update(t, text(5, "/start co_22222222-2222-2222-2222-222222222222")))
+	if !strings.Contains(tg.sent[len(tg.sent)-1].text, "/companies") {
+		t.Fatal("unknown company is reported")
+	}
+
+	// Only the followed company, in any city; nothing else.
+	store.jobs = []Job{
+		{ID: "k", Title: "Повар", CompanyID: kaspi, CityID: "astana", FirstSeenAt: now.Add(-time.Hour)},
+		{ID: "o", Title: "Go Developer", CompanyID: "other", FirstSeenAt: now.Add(-time.Hour)},
+	}
+	s := store.subs[5]
+	s.LastNotifiedAt, s.CityID = now.Add(-2*time.Hour), "almaty"
+	store.subs[5] = s
+	if n, _ := bot.Notify(ctx); n != 1 || !strings.Contains(tg.sent[len(tg.sent)-1].text, "Повар") || strings.Contains(tg.sent[len(tg.sent)-1].text, "Go Developer") {
+		t.Fatalf("company-only notify: %q", tg.sent[len(tg.sent)-1].text)
+	}
+
+	// Picker: tick and untick.
+	bot.Handle(ctx, update(t, press(5, "co:"+kaspi)))
+	if len(store.subs[5].Companies) != 0 || strings.HasPrefix(tg.edited[len(tg.edited)-1].rows[0][0].Text, "✅") {
+		t.Fatal("second tap unfollows")
+	}
+	bot.Handle(ctx, update(t, press(5, "co:not-a-company")))
+}
+
+func TestMatchAllCategoriesWithCompanies(t *testing.T) {
+	jobs := []Job{{Title: "Повар"}, {Title: "Кассир", CompanyID: kaspi}}
+	if got := Match(Subscriber{Categories: []string{"all"}, Companies: []string{kaspi}}, jobs); len(got) != 2 {
+		t.Fatalf("all categories plus company = %d", len(got))
+	}
+	if got := Match(Subscriber{Companies: []string{kaspi}}, jobs); len(got) != 1 {
+		t.Fatalf("company only = %d", len(got))
+	}
+	if got := Match(Subscriber{}, jobs); len(got) != 2 {
+		t.Fatalf("nothing chosen = everything, got %d", len(got))
 	}
 }

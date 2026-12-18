@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { TelegramFollowLink } from "../components/companies/TelegramFollowLink";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { ArrowLeft, BriefcaseBusiness, ExternalLink, MapPin, ShieldAlert } from "lucide-react";
@@ -48,6 +49,7 @@ export function JobDetailPage() {
                   <CompanyLogo job={job.data} size="detail" />
                   <strong>{companyPresentationFor(job.data).name || t("common.notProvided")}</strong>
                 </>}
+                {job.data.company.id ? <TelegramFollowLink companyId={job.data.company.id} compact /> : null}
               </div>
               <h1>{job.data.title}</h1>
               <div className="detail-facts">

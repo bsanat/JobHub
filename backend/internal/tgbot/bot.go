@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/url"
 	"os"
+	"slices"
 	"strings"
 	"time"
 
@@ -84,6 +85,10 @@ func (b *Bot) message(ctx context.Context, msg telegram.DirectMessage) {
 		return
 	}
 	command := strings.SplitN(fields[0], "@", 2)[0]
+	if command == "/start" && len(fields) > 1 && strings.HasPrefix(fields[1], "co_") {
+		b.followFromSite(ctx, msg, strings.TrimPrefix(fields[1], "co_"))
+		return
+	}
 	if command == "/start" && len(fields) > 1 && b.Alerts != nil {
 		b.Alerts.HandleMessage(ctx, msg) // a saved search from the site
 		return
@@ -101,6 +106,11 @@ func (b *Bot) message(ctx context.Context, msg telegram.DirectMessage) {
 		s, ok := b.subscriber(ctx, msg.ChatID, lang)
 		if ok {
 			b.send(ctx, msg.ChatID, categoriesText(s.Language), categoryButtons(s))
+		}
+	case "/companies":
+		s, ok := b.subscriber(ctx, msg.ChatID, lang)
+		if ok {
+			b.sendCompanies(ctx, s, 0)
 		}
 	case "/city":
 		s, ok := b.subscriber(ctx, msg.ChatID, lang)
@@ -165,7 +175,88 @@ func (b *Bot) welcomeButtons(lang string) [][]telegram.Button {
 	if len(links) > 0 {
 		rows = append(rows, links)
 	}
-	return append(rows, []telegram.Button{{Text: pick(lang, "Выбрать категории →", "Санаттарды таңдау →"), Data: "cats"}})
+	return append(rows,
+		[]telegram.Button{{Text: pick(lang, "Выбрать категории →", "Санаттарды таңдау →"), Data: "cats"}},
+		[]telegram.Button{{Text: pick(lang, "Выбрать компании →", "Компанияларды таңдау →"), Data: "comps"}})
+}
+
+// followFromSite handles the site's "Subscribe" button: /start co_<company id>.
+func (b *Bot) followFromSite(ctx context.Context, msg telegram.DirectMessage, companyID string) {
+	lang := language(msg.LanguageCode)
+	s, err := b.Store.Register(ctx, Subscriber{ChatID: msg.ChatID, UserID: msg.UserID, Username: msg.Username, FirstName: msg.FirstName, Language: lang})
+	if err == nil {
+		s, err = b.Store.FollowCompany(ctx, msg.ChatID, companyID)
+	}
+	if errors.Is(err, ErrNotFound) {
+		b.send(ctx, msg.ChatID, pick(lang, "Компания не найдена. Выберите из списка: /companies", "Компания табылмады. Тізімнен таңдаңыз: /companies"), nil)
+		return
+	}
+	if err != nil {
+		b.Logger.Error("telegram company follow failed", "error", err)
+		return
+	}
+	b.send(ctx, msg.ChatID, b.doneText(ctx, s), b.welcomeButtons(s.Language))
+}
+
+const companiesPerPage = 20
+
+func companiesText(lang string) string {
+	return pick(lang,
+		"Выберите компании: их новые вакансии будут приходить всегда, в любом городе.",
+		"Компанияларды таңдаңыз: олардың жаңа вакансиялары кез келген қалада әрқашан келеді.")
+}
+
+func (b *Bot) companyButtons(ctx context.Context, s Subscriber) ([][]telegram.Button, error) {
+	list, err := b.Store.TopCompanies(ctx, companiesPerPage)
+	if err != nil {
+		return nil, err
+	}
+	followed := map[string]bool{}
+	for _, id := range s.Companies {
+		followed[id] = true
+	}
+	shown := map[string]bool{}
+	for _, c := range list {
+		shown[c.ID] = true
+	}
+	var missing []string
+	for _, id := range s.Companies {
+		if !shown[id] {
+			missing = append(missing, id)
+		}
+	}
+	extra, err := b.Store.CompanyNames(ctx, missing) // followed companies outside the top list
+	if err != nil {
+		return nil, err
+	}
+	var rows [][]telegram.Button
+	for i, c := range append(extra, list...) {
+		label := c.Name
+		if followed[c.ID] {
+			label = "✅ " + label
+		}
+		button := telegram.Button{Text: label, Data: "co:" + c.ID}
+		if i%2 == 0 {
+			rows = append(rows, []telegram.Button{button})
+		} else {
+			rows[len(rows)-1] = append(rows[len(rows)-1], button)
+		}
+	}
+	return append(rows, []telegram.Button{{Text: pick(s.Language, "Готово →", "Дайын →"), Data: "co:done"}}), nil
+}
+
+// sendCompanies shows the company picker, as a new message or in place of messageID.
+func (b *Bot) sendCompanies(ctx context.Context, s Subscriber, messageID int64) {
+	rows, err := b.companyButtons(ctx, s)
+	if err != nil {
+		b.Logger.Error("telegram company list failed", "error", err)
+		return
+	}
+	if messageID == 0 {
+		b.send(ctx, s.ChatID, companiesText(s.Language), rows)
+	} else if err := b.Telegram.EditKeyboard(ctx, s.ChatID, messageID, companiesText(s.Language), rows); err != nil {
+		b.Logger.Warn("telegram bot edit failed", "error", err)
+	}
 }
 
 func categoriesText(lang string) string {
@@ -217,12 +308,12 @@ func cityButtons(lang string) [][]telegram.Button {
 
 func helpText(lang string) string {
 	return pick(lang,
-		"Я присылаю новые вакансии JobHub.\n/start: регистрация\n/categories: выбрать категории\n/city: выбрать город\n/stop: отключить уведомления",
-		"Мен JobHub-тағы жаңа вакансияларды жіберемін.\n/start: тіркелу\n/categories: санаттарды таңдау\n/city: қаланы таңдау\n/stop: хабарландыруларды өшіру")
+		"Я присылаю новые вакансии JobHub.\n/start: регистрация\n/categories: выбрать категории\n/companies: выбрать компании\n/city: выбрать город\n/stop: отключить уведомления",
+		"Мен JobHub-тағы жаңа вакансияларды жіберемін.\n/start: тіркелу\n/categories: санаттарды таңдау\n/companies: компанияларды таңдау\n/city: қаланы таңдау\n/stop: хабарландыруларды өшіру")
 }
 
-// Summary describes a subscription: "IT и разработка, Продажи · Алматы".
-func Summary(s Subscriber) string {
+// Summary describes a subscription: "IT и разработка, Продажи · Алматы; компании: Kaspi.kz".
+func Summary(s Subscriber, companies []string) string {
 	var names []string
 	for _, key := range s.Categories {
 		if c, ok := jobcategories.ByKey(key); ok {
@@ -230,15 +321,24 @@ func Summary(s Subscriber) string {
 		}
 	}
 	what := strings.Join(names, ", ")
-	if what == "" {
+	if what == "" && (allCategories(s) || len(s.Companies) == 0) {
 		what = pick(s.Language, "все категории", "барлық санат")
 	}
-	where := pick(s.Language, "любой город", "кез келген қала")
-	if s.CityID != "" {
-		where = locations.Name(s.CityID, s.Language)
+	var parts []string
+	if what != "" {
+		where := pick(s.Language, "любой город", "кез келген қала")
+		if s.CityID != "" {
+			where = locations.Name(s.CityID, s.Language)
+		}
+		parts = append(parts, what+" · "+where)
 	}
-	return what + " · " + where
+	if len(companies) > 0 {
+		parts = append(parts, pick(s.Language, "компании: ", "компаниялар: ")+strings.Join(companies, ", "))
+	}
+	return strings.Join(parts, "; ")
 }
+
+func allCategories(s Subscriber) bool { return slices.Contains(s.Categories, "all") }
 
 func (b *Bot) press(ctx context.Context, p telegram.ButtonPress) {
 	answered := false
@@ -269,6 +369,16 @@ func (b *Bot) press(ctx context.Context, p telegram.ButtonPress) {
 		}
 	}
 	switch data := p.Data; {
+	case data == "comps":
+		b.sendCompanies(ctx, s, 0)
+	case data == "co:done":
+		edit(b.doneText(ctx, s), [][]telegram.Button{{{Text: pick(s.Language, "Открыть вакансии", "Вакансияларды ашу"), URL: b.BaseURL + "/jobs"}}})
+	case strings.HasPrefix(data, "co:"):
+		if s, err = b.Store.ToggleCompany(ctx, p.ChatID, strings.TrimPrefix(data, "co:")); err == nil {
+			b.sendCompanies(ctx, s, p.MessageID)
+		} else if errors.Is(err, ErrNotFound) {
+			err = nil // unknown or malformed company id
+		}
 	case data == "cats":
 		b.send(ctx, p.ChatID, categoriesText(s.Language), categoryButtons(s))
 	case data == "c:all":
@@ -294,7 +404,7 @@ func (b *Bot) press(ctx context.Context, p telegram.ButtonPress) {
 			return
 		}
 		if s, err = b.Store.SetCity(ctx, p.ChatID, city); err == nil {
-			edit(b.doneText(s), [][]telegram.Button{{{Text: pick(s.Language, "Открыть вакансии", "Вакансияларды ашу"), URL: b.BaseURL + "/jobs"}}})
+			edit(b.doneText(ctx, s), [][]telegram.Button{{{Text: pick(s.Language, "Открыть вакансии", "Вакансияларды ашу"), URL: b.BaseURL + "/jobs"}}})
 			b.sendLatest(ctx, s)
 		}
 	}
@@ -303,10 +413,19 @@ func (b *Bot) press(ctx context.Context, p telegram.ButtonPress) {
 	}
 }
 
-func (b *Bot) doneText(s Subscriber) string {
+func (b *Bot) doneText(ctx context.Context, s Subscriber) string {
+	var names []string
+	companies, err := b.Store.CompanyNames(ctx, s.Companies)
+	if err != nil {
+		b.Logger.Warn("telegram company names failed", "error", err)
+	}
+	for _, c := range companies {
+		names = append(names, c.Name)
+	}
+	summary := Summary(s, names)
 	return pick(s.Language,
-		"Готово! Ваша подписка: <b>"+html.EscapeString(Summary(s))+"</b>.\nНовые вакансии пришлю, как только они появятся на JobHub.\n\nИзменить: /categories, /city. Отключить: /stop",
-		"Дайын! Жазылымыңыз: <b>"+html.EscapeString(Summary(s))+"</b>.\nЖаңа вакансиялар JobHub-қа түскен бойда жіберемін.\n\nӨзгерту: /categories, /city. Өшіру: /stop")
+		"Готово! Ваша подписка: <b>"+html.EscapeString(summary)+"</b>.\nНовые вакансии пришлю, как только они появятся на JobHub.\n\nИзменить: /categories, /companies, /city. Отключить: /stop",
+		"Дайын! Жазылымыңыз: <b>"+html.EscapeString(summary)+"</b>.\nЖаңа вакансиялар JobHub-қа түскен бойда жіберемін.\n\nӨзгерту: /categories, /companies, /city. Өшіру: /stop")
 }
 
 // sendLatest shows a few matching vacancies from the last week right after setup.
@@ -325,14 +444,20 @@ func (b *Bot) sendLatest(ctx context.Context, s Subscriber) {
 	b.send(ctx, s.ChatID, Digest(s, title, matched, b.BaseURL), nil)
 }
 
-// Match keeps the jobs in the subscriber's categories and city.
+// Match keeps vacancies of followed companies (any city) and vacancies in
+// the chosen categories and city. Following only companies means only them.
 func Match(s Subscriber, jobs []Job) []Job {
+	byCategory := len(s.Categories) > 0 || len(s.Companies) == 0
 	var out []Job
 	for _, j := range jobs {
-		if s.CityID != "" && j.CityID != s.CityID {
+		if j.CompanyID != "" && slices.Contains(s.Companies, j.CompanyID) {
+			out = append(out, j)
 			continue
 		}
-		if jobcategories.MatchesAny(s.Categories, j.Text()) {
+		if !byCategory || (s.CityID != "" && j.CityID != s.CityID) {
+			continue
+		}
+		if allCategories(s) || jobcategories.MatchesAny(s.Categories, j.Text()) {
 			out = append(out, j)
 		}
 	}

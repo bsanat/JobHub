@@ -88,6 +88,7 @@ func run(logger *slog.Logger) error {
 	}
 	router := handlers.NewRouter(services.NewHealthService(pool), logger, cfg.FrontendOrigin, jobStore, authService, candidateService, companyStore, admin.NewPostgresStore(pool), cfg.Environment, growthDeps)
 	registerAlertsWebhook(router, alertWorker, logger)
+	registerCompanyFollow(router, growthDeps)
 	if err := registerTelegramWebhook(router, pool, logger); err != nil {
 		logger.Error("Telegram webhook disabled", "error", err)
 	}

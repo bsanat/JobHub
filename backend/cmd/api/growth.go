@@ -9,7 +9,9 @@ import (
 	"html"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -168,5 +170,20 @@ func registerAlertsCron(router *gin.Engine, worker *alerts.Worker, logger *slog.
 			return
 		}
 		c.JSON(http.StatusOK, gin.H{"sent": sent})
+	})
+}
+
+var companyIDPattern = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
+
+// registerCompanyFollow sends the site's "Subscribe" button to the bot with the
+// company id, so the bot username stays a server setting.
+func registerCompanyFollow(router *gin.Engine, deps *handlers.GrowthDeps) {
+	router.GET("/api/v1/telegram/follow/company/:id", func(c *gin.Context) {
+		id := strings.ToLower(c.Param("id"))
+		if deps.BotUsername == "" || !companyIDPattern.MatchString(id) {
+			c.AbortWithStatus(http.StatusNotFound)
+			return
+		}
+		c.Redirect(http.StatusFound, "https://t.me/"+url.PathEscape(deps.BotUsername)+"?start=co_"+id)
 	})
 }
