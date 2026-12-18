@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { repositories } from "../api/repositories";
 import { useAuth } from "../app/authContext";
 import { isCityId, type CityId } from "./cities";
+import { functionalStorageAllowed } from "./cookieConsent";
 
 const key = "jobhub.searchCity";
 export const searchCityChanged = "jobhub:search-city-changed";
@@ -14,7 +15,7 @@ export function getSearchCityPreference(): CityId | undefined {
 }
 
 export function setSearchCityPreference(value?: CityId) {
-  if (value) window.localStorage.setItem(key, value);
+  if (value && functionalStorageAllowed()) window.localStorage.setItem(key, value);
   else window.localStorage.removeItem(key);
   window.dispatchEvent(new CustomEvent(searchCityChanged, { detail: value }));
 }

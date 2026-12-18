@@ -1,3 +1,5 @@
+import { functionalStorageAllowed } from "./cookieConsent";
+
 export interface RecentJob { id: string; title: string; company: string; viewedAt: number }
 
 const KEY = "jobhub.recentJobs";
@@ -13,6 +15,7 @@ export function readRecentJobs(): RecentJob[] {
 }
 
 export function rememberJob(job: Omit<RecentJob, "viewedAt">) {
+  if (!functionalStorageAllowed()) return;
   try {
     const next = [{ ...job, viewedAt: Date.now() }, ...readRecentJobs().filter((item) => item.id !== job.id)].slice(0, LIMIT);
     localStorage.setItem(KEY, JSON.stringify(next));
