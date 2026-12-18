@@ -39,7 +39,7 @@ export function LoginPage() {
       navigate(session.onboardingRequired ? onboardingPath(destination) : destination, { replace: true });
     } catch (error) {
       const code = authErrorCode(error);
-      setServerError(code === "INVALID_CREDENTIALS" ? t("auth.errors.invalidCredentials") : t("auth.errors.generic"));
+      setServerError(code === "INVALID_CREDENTIALS" ? t("auth.errors.invalidCredentials") : code === "TOO_MANY_ATTEMPTS" ? t("auth.errors.tooMany") : t("auth.errors.generic"));
     }
   });
 

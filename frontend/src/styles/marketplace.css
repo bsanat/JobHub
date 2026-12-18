@@ -1248,3 +1248,4 @@ a.source-tag:hover { border-color: #c4c9d0; color: #1f2329; }
 .detail-company p { margin: 0 0 0.5rem; color: var(--color-text-muted, #5b6470); font-size: 0.9rem; line-height: 1.5; }
 .detail-company a { display: inline-flex; align-items: center; gap: 0.3rem; color: #1f2329; font-size: 0.88rem; }
 .company-logo .source-tag__mark--telegram { width: 70%; height: 70%; }
+.auth-trap { position: absolute !important; left: -10000px !important; width: 1px; height: 1px; opacity: 0; pointer-events: none; }

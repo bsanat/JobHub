@@ -19,6 +19,7 @@ func NewRouter(health HealthChecker, logger *slog.Logger, origin string, extras 
 	var companyStore companies.Store
 	var adminStore AdminStore
 	var growthDeps *GrowthDeps
+	var limits RateLimiter
 	environment := "development"
 	for _, extra := range extras {
 		if value, ok := extra.(jobs.Reader); ok {
@@ -32,6 +33,9 @@ func NewRouter(health HealthChecker, logger *slog.Logger, origin string, extras 
 		}
 		if value, ok := extra.(*candidates.Service); ok {
 			candidateService = value
+		}
+		if value, ok := extra.(RateLimiter); ok {
+			limits = value
 		}
 		if value, ok := extra.(AdminStore); ok {
 			adminStore = value
@@ -59,7 +63,7 @@ func NewRouter(health HealthChecker, logger *slog.Logger, origin string, extras 
 		router.GET("/api/v1/jobs/:id", GetJob(jobReader, logger))
 	}
 	if authService != nil {
-		RegisterAuthRoutes(router, authService, logger, origin, environment)
+		RegisterAuthRoutes(router, authService, logger, origin, environment, limits)
 		router.GET("/api/v1/employer/me", RequireRole(authService, auth.RoleEmployer), func(c *gin.Context) {
 			session := c.MustGet("session").(auth.Session)
 			c.JSON(http.StatusOK, gin.H{"user": session.User, "company": session.Company})
@@ -82,7 +86,7 @@ func NewRouter(health HealthChecker, logger *slog.Logger, origin string, extras 
 		RegisterCompanyRoutes(router, companyStore, authService, logger, origin)
 	}
 	if growthDeps != nil {
-		RegisterGrowthRoutes(router, growthDeps, authService, logger, origin)
+		RegisterGrowthRoutes(router, growthDeps, authService, logger, origin, limits)
 	}
 	router.NoRoute(func(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"error": gin.H{"code": "NOT_FOUND", "message": "Endpoint not found"}})

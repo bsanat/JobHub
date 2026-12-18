@@ -13,6 +13,7 @@ import (
 	"jobhub-ai/backend/internal/database"
 	"jobhub-ai/backend/internal/handlers"
 	"jobhub-ai/backend/internal/jobs"
+	"jobhub-ai/backend/internal/ratelimit"
 	"jobhub-ai/backend/internal/services"
 	"log/slog"
 	"net/http"
@@ -86,7 +87,12 @@ func run(logger *slog.Logger) error {
 	if err := startAggregator(ctx, pool, logger, adminNotifier(alertWorker, growthDeps, logger)); err != nil {
 		logger.Error("vacancy aggregator disabled", "error", err)
 	}
-	router := handlers.NewRouter(services.NewHealthService(pool), logger, cfg.FrontendOrigin, jobStore, authService, candidateService, companyStore, admin.NewPostgresStore(pool), cfg.Environment, growthDeps)
+	// The salt must be the same in every copy of the API, or their counts split.
+	limitSalt := os.Getenv("ALERTS_HASH_SALT")
+	if limitSalt == "" {
+		limitSalt = "jobhub-rate-limits"
+	}
+	router := handlers.NewRouter(services.NewHealthService(pool), logger, cfg.FrontendOrigin, jobStore, authService, candidateService, companyStore, admin.NewPostgresStore(pool), cfg.Environment, growthDeps, ratelimit.New(pool, limitSalt))
 	registerAlertsWebhook(router, alertWorker, logger)
 	registerCompanyFollow(router, growthDeps)
 	registerAssistant(router, pool, candidateService, authService, logger, cfg.FrontendOrigin, cfg.Environment == "production")
@@ -95,6 +101,11 @@ func run(logger *slog.Logger) error {
 	}
 	if err := router.SetTrustedProxies(nil); err != nil {
 		return err
+	}
+	if os.Getenv("VERCEL") == "1" {
+		// Vercel's edge sets X-Real-IP to the visitor's address and overwrites
+		// any value the visitor sent; without it every visitor shares one IP.
+		router.TrustedPlatform = "X-Real-Ip"
 	}
 	// Profile updates can span several remote Postgres round trips. Keep the API and
 	// browser timeouts aligned so a committed request is not reported as failed.

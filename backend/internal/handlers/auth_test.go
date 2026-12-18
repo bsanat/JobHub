@@ -194,3 +194,39 @@ func TestAuthGoogleOAuthSetsSessionCookie(t *testing.T) {
 
 var _ auth.Service = (*authStub)(nil)
 var _ = errors.Is
+
+func TestAuthLoginLimitsGuessesPerEmail(t *testing.T) {
+	router := NewRouter(checker{}, slog.New(slog.NewTextHandler(io.Discard, nil)), "http://localhost:5173", &authStub{err: auth.ErrInvalidCredentials}, "development")
+	login := func(email string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", strings.NewReader(`{"email":"`+email+`","password":"guess"}`))
+		req.Header.Set("Origin", "http://localhost:5173")
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, req)
+		return rec
+	}
+	for i := 0; i < 10; i++ {
+		if rec := login("Victim@Example.com"); rec.Code != http.StatusUnauthorized {
+			t.Fatalf("attempt %d: %d", i+1, rec.Code)
+		}
+	}
+	rec := login("victim@example.com")
+	if rec.Code != http.StatusTooManyRequests || rec.Header().Get("Retry-After") == "" {
+		t.Fatalf("11th attempt: %d %q", rec.Code, rec.Header().Get("Retry-After"))
+	}
+	if rec := login("someone@example.com"); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("other email blocked: %d", rec.Code)
+	}
+}
+
+func TestAuthRegisterRejectsHoneypot(t *testing.T) {
+	router := NewRouter(checker{}, slog.New(slog.NewTextHandler(io.Discard, nil)), "http://localhost:5173", &authStub{}, "development")
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/register", strings.NewReader(`{"full_name":"Bot","email":"bot@example.com","password":"password12345","role":"job_seeker","website":"http://spam"}`))
+	req.Header.Set("Origin", "http://localhost:5173")
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("status = %d", rec.Code)
+	}
+}

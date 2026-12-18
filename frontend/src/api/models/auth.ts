@@ -64,6 +64,8 @@ export interface RegisterRequest {
   role: "job_seeker" | "employer";
   companyName?: string;
   emailVerificationToken: string;
+  /** Hidden from people; a bot that fills every field fills this too. */
+  website?: string;
 }
 
 export interface LoginRequest {

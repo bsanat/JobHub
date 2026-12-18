@@ -11,7 +11,6 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
-	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -49,25 +48,6 @@ type GrowthDeps struct {
 	Salt        string // salts the visitor hash used to count complaints once per person
 }
 
-// limiter allows n actions per key per window; it keeps memory bounded by resetting.
-type limiter struct {
-	mu     sync.Mutex
-	n      int
-	window time.Duration
-	start  time.Time
-	seen   map[string]int
-}
-
-func (l *limiter) allow(key string) bool {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	if time.Since(l.start) > l.window || l.seen == nil {
-		l.start, l.seen = time.Now(), map[string]int{}
-	}
-	l.seen[key]++
-	return l.seen[key] <= l.n
-}
-
 var (
 	alertQueryPattern = regexp.MustCompile(`^[\p{L}\p{N} .,+#/()-]*$`)
 	claimCodePattern  = regexp.MustCompile(`^[0-9]{6}$`)
@@ -78,7 +58,7 @@ func growthError(c *gin.Context, status int, code, message string) {
 	c.AbortWithStatusJSON(status, gin.H{"error": gin.H{"code": code, "message": message}})
 }
 
-func RegisterGrowthRoutes(router *gin.Engine, deps *GrowthDeps, authService auth.Service, logger *slog.Logger, origin string) {
+func RegisterGrowthRoutes(router *gin.Engine, deps *GrowthDeps, authService auth.Service, logger *slog.Logger, origin string, limits RateLimiter) {
 	store := deps.Store
 	visitor := func(c *gin.Context) string {
 		sum := sha256.Sum256([]byte(deps.Salt + "|" + c.ClientIP() + "|" + c.GetHeader("User-Agent")))
@@ -88,8 +68,8 @@ func RegisterGrowthRoutes(router *gin.Engine, deps *GrowthDeps, authService auth
 		logger.Error("growth request failed", "path", c.FullPath(), "error", err)
 		growthError(c, http.StatusInternalServerError, "INTERNAL_ERROR", "An unexpected error occurred")
 	}
-	alertLimit := &limiter{n: 5, window: time.Hour}
-	reportLimit := &limiter{n: 20, window: time.Hour}
+	alertLimit := &limiter{name: "alert", n: 5, window: time.Hour, store: limits, logger: logger}
+	reportLimit := &limiter{name: "report", n: 20, window: time.Hour, store: limits, logger: logger}
 	trusted := RequireTrustedOrigin(origin)
 
 	router.POST("/api/v1/alerts", trusted, func(c *gin.Context) {
@@ -378,7 +358,7 @@ func RegisterGrowthRoutes(router *gin.Engine, deps *GrowthDeps, authService auth
 		items, err := store.CompanyStats(c.Request.Context(), companyID)
 		adminRespond(c, logger, items, err)
 	})...)
-	claimLimit := &limiter{n: 5, window: time.Hour}
+	claimLimit := &limiter{name: "claim", n: 5, window: time.Hour, store: limits, logger: logger}
 	router.POST("/api/v1/employer/company/claim", append(employerWrite, func(c *gin.Context) {
 		var req struct {
 			Email string `json:"email"`

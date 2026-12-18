@@ -464,6 +464,7 @@ export const ru = {
       },
       errors: {
         invalidCredentials: "Неверный email или пароль.",
+        tooMany: "Слишком много попыток. Подождите 15 минут и попробуйте снова.",
         google: "Не удалось войти через Google. Попробуйте ещё раз.",
         googleNotConfigured: "Вход через Google временно недоступен.",
         emailExists: "Этот email уже зарегистрирован.",

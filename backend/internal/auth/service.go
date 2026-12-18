@@ -114,6 +114,10 @@ func (s *AuthService) Register(ctx context.Context, input RegisterInput) (Sessio
 	return session, token, nil
 }
 
+// dummyHash is a bcrypt hash of a random password, compared against when the
+// email has no account.
+var dummyHash, _ = bcrypt.GenerateFromPassword([]byte("jobhub-no-such-account-4b1d"), bcrypt.DefaultCost)
+
 func (s *AuthService) Login(ctx context.Context, input LoginInput) (Session, string, error) {
 	normalizedEmail, err := NormalizeEmail(input.Email)
 	if err != nil {
@@ -121,6 +125,9 @@ func (s *AuthService) Login(ctx context.Context, input LoginInput) (Session, str
 	}
 	user, err := s.queries.GetUserByNormalizedEmail(ctx, normalizedEmail)
 	if errors.Is(err, pgx.ErrNoRows) {
+		// Spend the same time as a wrong password, so the answer time does not
+		// tell which emails have an account.
+		_ = bcrypt.CompareHashAndPassword(dummyHash, []byte(input.Password))
 		return Session{}, "", ErrInvalidCredentials
 	}
 	if err != nil {

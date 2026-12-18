@@ -20,6 +20,8 @@ type authHandler struct {
 	logger  *slog.Logger
 	origin  string
 	secure  bool
+	// Brute force and bot limits: per IP, and per email for password guessing.
+	loginIP, loginEmail, registerIP, oauthIP *limiter
 }
 
 type registerRequest struct {
@@ -29,6 +31,8 @@ type registerRequest struct {
 	Role                   string `json:"role"`
 	CompanyName            string `json:"company_name"`
 	EmailVerificationToken string `json:"email_verification_token"`
+	// Website is a field people never see; bots that fill every input do.
+	Website string `json:"website"`
 }
 
 type loginRequest struct {
@@ -48,8 +52,13 @@ type sessionResponse struct {
 	OnboardingRequired bool          `json:"onboarding_required"`
 }
 
-func RegisterAuthRoutes(router *gin.Engine, service auth.Service, logger *slog.Logger, origin, environment string) {
-	h := authHandler{service: service, logger: logger, origin: origin, secure: environment == "production"}
+func RegisterAuthRoutes(router *gin.Engine, service auth.Service, logger *slog.Logger, origin, environment string, limits RateLimiter) {
+	h := authHandler{service: service, logger: logger, origin: origin, secure: environment == "production",
+		loginIP:    &limiter{name: "login-ip", n: 30, window: 15 * time.Minute, store: limits, logger: logger},
+		loginEmail: &limiter{name: "login-email", n: 10, window: 15 * time.Minute, store: limits, logger: logger},
+		registerIP: &limiter{name: "register-ip", n: 10, window: time.Hour, store: limits, logger: logger},
+		oauthIP:    &limiter{name: "oauth-ip", n: 30, window: 15 * time.Minute, store: limits, logger: logger},
+	}
 	group := router.Group("/api/v1/auth")
 	group.POST("/register", h.requireTrustedOrigin(), h.register)
 	group.POST("/login", h.requireTrustedOrigin(), h.login)
@@ -62,8 +71,15 @@ func RegisterAuthRoutes(router *gin.Engine, service auth.Service, logger *slog.L
 }
 
 func (h authHandler) register(c *gin.Context) {
+	if h.registerIP.tooMany(c, c.ClientIP()) {
+		return
+	}
 	var req registerRequest
 	if !decodeJSON(c, &req) {
+		return
+	}
+	if req.Website != "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": gin.H{"code": "VALIDATION_ERROR", "message": "Registration could not be completed"}})
 		return
 	}
 	session, token, err := h.service.Register(c.Request.Context(), auth.RegisterInput{
@@ -80,8 +96,14 @@ func (h authHandler) register(c *gin.Context) {
 }
 
 func (h authHandler) login(c *gin.Context) {
+	if h.loginIP.tooMany(c, c.ClientIP()) {
+		return
+	}
 	var req loginRequest
 	if !decodeJSON(c, &req) {
+		return
+	}
+	if email, err := auth.NormalizeEmail(req.Email); err == nil && h.loginEmail.tooMany(c, email) {
 		return
 	}
 	session, token, err := h.service.Login(c.Request.Context(), auth.LoginInput{Email: req.Email, Password: req.Password})
@@ -95,6 +117,9 @@ func (h authHandler) login(c *gin.Context) {
 }
 
 func (h authHandler) oauthGoogle(c *gin.Context) {
+	if h.oauthIP.tooMany(c, c.ClientIP()) {
+		return
+	}
 	var req oauthGoogleRequest
 	if !decodeJSON(c, &req) {
 		return

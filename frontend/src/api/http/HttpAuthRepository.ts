@@ -19,6 +19,7 @@ export class HttpAuthRepository implements AuthRepository {
       role: input.role,
       company_name: input.companyName,
       email_verification_token: input.emailVerificationToken,
+      website: input.website || undefined,
     });
     return mapAuthSession(data);
   }

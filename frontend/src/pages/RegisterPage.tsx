@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, BriefcaseBusiness, Eye, EyeOff, UserRound } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -35,6 +35,7 @@ export function RegisterPage() {
   const auth = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
+  const trap = useRef<HTMLInputElement>(null);
   const [step, setStep] = useState<Step>("email");
   const [email, setEmail] = useState("");
   const [emailToken, setEmailToken] = useState("");
@@ -135,6 +136,7 @@ export function RegisterPage() {
         role,
         companyName: values.companyName,
         emailVerificationToken: emailToken,
+        website: trap.current?.value,
       });
       if (neonAuth) await neonAuth.signOut();
       const destination = onboardingDestination(role === "employer" ? "/employer" : params.get("returnTo"), role);
@@ -247,6 +249,8 @@ export function RegisterPage() {
             {back("role")}
             <h1 id="register-title">{t("auth.detailsTitle")}</h1>
             <p className="auth-lead">{t(`auth.roles.${role}`)} · {email}</p>
+            {/* Bot trap: off screen and out of the tab order, so only bots fill it. */}
+            <input ref={trap} className="auth-trap" type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" defaultValue="" />
             <Input label={t("auth.fullName")} autoComplete="name" error={detailsForm.formState.errors.fullName ? t("auth.validation.fullName") : undefined} {...detailsForm.register("fullName")} />
             {role === "employer" ? <Input label={t("auth.companyName")} autoComplete="organization" error={serverError === t("auth.validation.companyRequired") ? serverError : undefined} {...detailsForm.register("companyName")} /> : null}
             <div className="password-field">
@@ -264,6 +268,7 @@ export function RegisterPage() {
 }
 
 function registrationErrorKey(code: string | undefined) {
+  if (code === "TOO_MANY_ATTEMPTS") return "auth.errors.tooMany";
   if (code === "EMAIL_ALREADY_EXISTS") return "auth.errors.emailExists";
   if (code === "EMAIL_VERIFICATION_INVALID") return "auth.errors.codeInvalid";
   if (code === "EMAIL_VERIFICATION_UNAVAILABLE") return "auth.errors.emailVerificationUnavailable";
