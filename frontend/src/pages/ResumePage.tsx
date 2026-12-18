@@ -129,8 +129,9 @@ export function ResumePage() {
                 />
                 {profile.data.resume ? (
                   <div className="resume-row">
-                    <span className="candidate-row-mark" aria-hidden="true">
-                      <FileText size={22} />
+                    <span className="resume-pdf-mark" aria-hidden="true">
+                      <FileText size={22} strokeWidth={1.75} />
+                      <span>PDF</span>
                     </span>
                     <div>
                       <strong>{profile.data.resume.originalFilename}</strong>
