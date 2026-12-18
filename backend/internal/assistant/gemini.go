@@ -48,12 +48,12 @@ func NewGemini(key, model string) *Gemini {
 	return &Gemini{Key: key, Model: model, Fallbacks: geminiFallbacks, Client: &http.Client{Timeout: 140 * time.Second}, URL: geminiURL, ThinkingLevel: "low"}
 }
 
-func (g *Gemini) Answer(ctx context.Context, system, user string, resumePDF []byte) (string, error) {
+func (g *Gemini) Answer(ctx context.Context, system, user string, resumePDF []byte, schema map[string]any) (string, error) {
 	var err error
 	models := append([]string{g.Model}, g.Fallbacks...)
 	for i, model := range models {
 		var text string
-		text, err = g.answer(ctx, model, system, user, resumePDF)
+		text, err = g.answer(ctx, model, system, user, resumePDF, schema)
 		if errors.Is(err, errOverloaded) && i == 0 && g.RetryDelay >= 0 {
 			// Busy spells on the fast model are short; one retry usually beats
 			// falling back to a slower model.
@@ -66,7 +66,7 @@ func (g *Gemini) Answer(ctx context.Context, system, user string, resumePDF []by
 				return "", ctx.Err()
 			case <-time.After(delay):
 			}
-			text, err = g.answer(ctx, model, system, user, resumePDF)
+			text, err = g.answer(ctx, model, system, user, resumePDF, schema)
 		}
 		if !errors.Is(err, errOverloaded) {
 			return text, err
@@ -90,7 +90,7 @@ type geminiContent struct {
 	Parts []geminiPart `json:"parts"`
 }
 
-func (g *Gemini) answer(ctx context.Context, model, system, user string, resumePDF []byte) (string, error) {
+func (g *Gemini) answer(ctx context.Context, model, system, user string, resumePDF []byte, schema map[string]any) (string, error) {
 	var parts []geminiPart
 	if len(resumePDF) > 0 {
 		parts = append(parts, geminiPart{InlineData: &geminiInlineData{MimeType: "application/pdf", Data: base64.StdEncoding.EncodeToString(resumePDF)}})
@@ -99,7 +99,7 @@ func (g *Gemini) answer(ctx context.Context, model, system, user string, resumeP
 	body, err := json.Marshal(map[string]any{
 		"system_instruction": geminiContent{Parts: []geminiPart{{Text: system}}},
 		"contents":           []geminiContent{{Role: "user", Parts: parts}},
-		"generationConfig":   g.generationConfig(),
+		"generationConfig":   g.generationConfig(schema),
 	})
 	if err != nil {
 		return "", err
@@ -168,10 +168,10 @@ func (g *Gemini) answer(ctx context.Context, model, system, user string, resumeP
 	return text.String(), nil
 }
 
-func (g *Gemini) generationConfig() map[string]any {
+func (g *Gemini) generationConfig(schema map[string]any) map[string]any {
 	cfg := map[string]any{
 		"responseMimeType":   "application/json",
-		"responseJsonSchema": answerSchema,
+		"responseJsonSchema": schema,
 		"maxOutputTokens":    16000,
 	}
 	if g.ThinkingLevel != "" {

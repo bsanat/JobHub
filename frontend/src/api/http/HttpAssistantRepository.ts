@@ -23,6 +23,19 @@ export interface AssistantResult {
   remaining: number;
 }
 
+export type ResumePartStatus = "ok" | "weak" | "remove";
+export interface ResumePart { section: string; text: string; status: ResumePartStatus; issue: string; fix: string }
+export interface ImprovedResume {
+  headline: string;
+  summary: string;
+  experience: { position: string; company: string; period: string; bullets: string[] }[];
+  education: { institution: string; degree: string; period: string }[];
+  skills: string[];
+  languages: string[];
+  extra: string[];
+}
+export interface ResumeCheck { verdict: string; score: number; parts: ResumePart[]; resume: ImprovedResume; remaining: number }
+
 export const assistantRepository = {
   async status(): Promise<AssistantStatus> {
     const { data } = await apiClient.get<{ configured: boolean; remaining: number; daily_limit: number }>("/assistant");
@@ -36,5 +49,9 @@ export const assistantRepository = {
       { ...csrf(token), timeout: 170_000 },
     );
     return { ...data, missingSkills: data.missing_skills };
+  },
+  async checkResume(language: string, instruction: string, token: string): Promise<ResumeCheck> {
+    const { data } = await apiClient.post<ResumeCheck>("/assistant/resume", { language, instruction }, { ...csrf(token), timeout: 170_000 });
+    return data;
   },
 };

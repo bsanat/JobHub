@@ -9,6 +9,7 @@ import type { CandidateProfile, CandidateProfileInput } from "../api/models/cand
 import { repositories } from "../api/repositories";
 import { useAuth } from "../app/authContext";
 import { CandidateWorkspaceLayout } from "../components/candidate/CandidateWorkspaceLayout";
+import { ResumeCheckCard } from "../components/candidate/ResumeCheckCard";
 import { Button } from "../components/ui/Button";
 import { ErrorState, Skeleton } from "../components/ui/Feedback";
 import { Textarea } from "../components/ui/FormControls";
@@ -21,6 +22,8 @@ const errorKeys: Record<string, string> = {
   AI_BUSY: "assistant.errors.busy",
   AI_REFUSED: "assistant.errors.refused",
   AI_PROFILE_EMPTY: "assistant.errors.profileEmpty",
+  AI_RESUME_REQUIRED: "assistant.errors.resumeRequired",
+  AI_BAD_RESUME: "assistant.errors.badResume",
 };
 
 function errorKey(error: unknown) {
@@ -131,6 +134,16 @@ export function AssistantPage() {
           {review.isError ? <p className="assistant-error" role="alert">{t(errorKey(review.error))}</p> : null}
         </section>
       )}
+
+      {status.data?.configured ? (
+        <ResumeCheckCard
+          profile={profile.data}
+          instruction={instruction}
+          ready={Boolean(ready)}
+          errorKey={errorKey}
+          onRemaining={(left) => client.setQueryData(["assistant-status"], { ...status.data, remaining: left })}
+        />
+      ) : null}
 
       {result ? (
         <div className="assistant-result">

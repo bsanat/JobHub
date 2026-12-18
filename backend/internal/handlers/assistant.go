@@ -33,6 +33,7 @@ func RegisterAssistantRoutes(router *gin.Engine, service *assistant.Service, sto
 	write := []gin.HandlerFunc{RequireTrustedOrigin(origin), RequireRole(authService, auth.RoleJobSeeker), RequireCSRF(authService)}
 	router.GET("/api/v1/assistant", append(read, assistantStatus(service, store, logger))...)
 	router.POST("/api/v1/assistant/review", append(write, assistantReview(service, store, people, logger))...)
+	router.POST("/api/v1/assistant/resume", append(write, assistantResume(service, people, logger))...)
 }
 
 func assistantStatus(service *assistant.Service, store AssistantStore, logger *slog.Logger) gin.HandlerFunc {
@@ -102,6 +103,39 @@ func assistantReview(service *assistant.Service, store AssistantStore, people *c
 	}
 }
 
+func assistantResume(service *assistant.Service, people *candidates.Service, logger *slog.Logger) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		var body assistantRequest
+		if !decodeJSON(c, &body) {
+			return
+		}
+		body.Instruction = strings.TrimSpace(body.Instruction)
+		if len([]rune(body.Instruction)) > assistantMaxInstrRunes || (body.Language != "ru" && body.Language != "kk") {
+			c.JSON(http.StatusBadRequest, gin.H{"error": gin.H{"code": "VALIDATION_ERROR", "message": "Language must be ru or kk and the instruction at most 500 characters"}})
+			return
+		}
+		if !service.Configured() {
+			writeAssistantError(c, logger, assistant.ErrNotConfigured)
+			return
+		}
+		_ = http.NewResponseController(c.Writer).SetWriteDeadline(time.Now().Add(assistantTimeout + 10*time.Second))
+		ctx, cancel := context.WithTimeout(c.Request.Context(), assistantTimeout)
+		defer cancel()
+		userID := currentUser(c).ID
+		profile, err := people.Store().GetProfile(ctx, userID)
+		if err != nil {
+			writeCandidateError(c, logger, err)
+			return
+		}
+		check, err := service.CheckResume(ctx, userID, assistant.ResumeRequest{Profile: profile, ResumePDF: ownResumePDF(ctx, people, userID, logger), Language: body.Language, Instruction: body.Instruction})
+		if err != nil {
+			writeAssistantError(c, logger, err)
+			return
+		}
+		c.JSON(http.StatusOK, check)
+	}
+}
+
 // ownResumePDF returns the uploaded resume, or nothing when there is none or it
 // cannot be read: the assistant then works from the profile alone.
 func ownResumePDF(ctx context.Context, people *candidates.Service, userID string, logger *slog.Logger) []byte {
@@ -132,6 +166,10 @@ func writeAssistantError(c *gin.Context, logger *slog.Logger, err error) {
 	switch {
 	case errors.Is(err, assistant.ErrNotConfigured):
 		c.JSON(http.StatusServiceUnavailable, gin.H{"error": gin.H{"code": "AI_NOT_CONFIGURED", "message": "The AI assistant is not configured"}})
+	case errors.Is(err, assistant.ErrNoResume):
+		c.JSON(http.StatusBadRequest, gin.H{"error": gin.H{"code": "AI_RESUME_REQUIRED", "message": "Upload a PDF resume first"}})
+	case errors.Is(err, assistant.ErrBadFile):
+		c.JSON(http.StatusBadRequest, gin.H{"error": gin.H{"code": "AI_BAD_RESUME", "message": "The resume PDF could not be read"}})
 	case errors.Is(err, assistant.ErrUserLimit):
 		c.JSON(http.StatusTooManyRequests, gin.H{"error": gin.H{"code": "AI_DAILY_LIMIT", "message": "Daily assistant limit reached"}})
 	case errors.Is(err, assistant.ErrSiteLimit):

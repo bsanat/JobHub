@@ -79,9 +79,9 @@ type Result struct {
 	Remaining     int          `json:"remaining"`
 }
 
-// Model turns a prompt into the JSON answer described by answerSchema.
+// Model turns a prompt into a JSON answer that follows schema.
 type Model interface {
-	Answer(ctx context.Context, system string, user string, resumePDF []byte) (string, error)
+	Answer(ctx context.Context, system string, user string, resumePDF []byte, schema map[string]any) (string, error)
 }
 
 // Limits counts paid requests. Take reserves one and returns how many the user
@@ -109,30 +109,40 @@ func (s *Service) Review(ctx context.Context, userID string, req Request) (Resul
 	if s.Now != nil {
 		now = s.Now()
 	}
+	var result Result
+	remaining, err := s.limited(ctx, userID, now, func() (err error) {
+		result, err = s.review(ctx, req)
+		return err
+	})
+	result.Remaining = remaining
+	return result, err
+}
+
+// limited takes one request from the daily limits, runs call and gives the
+// request back if call fails.
+func (s *Service) limited(ctx context.Context, userID string, now time.Time, call func() error) (int, error) {
 	remaining, err := s.Limits.Take(ctx, userID, s.PerUser, s.PerSite, now)
 	if err != nil {
-		return Result{}, err
+		return 0, err
 	}
-	result, err := s.review(ctx, req)
-	if err != nil {
-		// A failed call is not the user's fault; give the request back. Use a fresh
-		// context so a cancelled request still releases its slot.
+	if err := call(); err != nil {
+		// A failed call is not the user's fault. Use a fresh context so a
+		// cancelled request still releases its slot.
 		releaseCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 		defer cancel()
 		_ = s.Limits.Release(releaseCtx, userID, now)
-		return Result{}, err
+		return 0, err
 	}
-	result.Remaining = remaining
-	return result, nil
+	return remaining, nil
 }
 
 func (s *Service) review(ctx context.Context, req Request) (Result, error) {
 	req.Jobs = rankJobs(req.Profile, req.Jobs, PromptJobs)
-	raw, err := s.Model.Answer(ctx, systemPrompt, userPrompt(req), req.ResumePDF)
+	raw, err := s.Model.Answer(ctx, systemPrompt, userPrompt(req), req.ResumePDF, answerSchema)
 	if errors.Is(err, ErrBadFile) && len(req.ResumePDF) > 0 {
 		// A broken PDF should not cost the user the whole review.
 		req.ResumePDF = nil
-		raw, err = s.Model.Answer(ctx, systemPrompt, userPrompt(req), nil)
+		raw, err = s.Model.Answer(ctx, systemPrompt, userPrompt(req), nil, answerSchema)
 	}
 	if err != nil {
 		return Result{}, err

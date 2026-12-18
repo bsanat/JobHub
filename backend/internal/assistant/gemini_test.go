@@ -22,7 +22,7 @@ func TestGeminiSendsSchemaAndPDF(t *testing.T) {
 	defer server.Close()
 	g := NewGemini("k", "gemini-test")
 	g.URL = server.URL + "/"
-	text, err := g.Answer(context.Background(), "sys", "user", []byte("%PDF"))
+	text, err := g.Answer(context.Background(), "sys", "user", []byte("%PDF"), answerSchema)
 	if err != nil || text != `{"a":1}` {
 		t.Fatalf("text = %q, err = %v", text, err)
 	}
@@ -45,7 +45,7 @@ func TestGeminiErrors(t *testing.T) {
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(body)) }))
 		g := NewGemini("k", "")
 		g.URL = server.URL + "/"
-		if _, err := g.Answer(context.Background(), "s", "u", nil); !errors.Is(err, want) {
+		if _, err := g.Answer(context.Background(), "s", "u", nil, answerSchema); !errors.Is(err, want) {
 			t.Errorf("%s: err = %v, want %v", body, err, want)
 		}
 		server.Close()
@@ -57,13 +57,13 @@ func TestGeminiErrors(t *testing.T) {
 	defer server.Close()
 	g := NewGemini("k", "")
 	g.URL = server.URL + "/"
-	if _, err := g.Answer(context.Background(), "s", "u", nil); err == nil || errors.Is(err, ErrRefused) {
+	if _, err := g.Answer(context.Background(), "s", "u", nil, answerSchema); err == nil || errors.Is(err, ErrRefused) {
 		t.Fatalf("err = %v", err)
 	}
 }
 
 func TestGeminiSendsLowThinkingLevel(t *testing.T) {
-	cfg := NewGemini("k", "").generationConfig()
+	cfg := NewGemini("k", "").generationConfig(answerSchema)
 	thinking, ok := cfg["thinkingConfig"].(map[string]any)
 	if !ok || thinking["thinkingLevel"] != "low" {
 		t.Fatalf("generationConfig = %v", cfg)
@@ -89,7 +89,7 @@ func TestGeminiFallsBackWhenOverloaded(t *testing.T) {
 	g.Fallbacks = []string{"spare"}
 	g.RetryDelay = time.Millisecond
 	g.URL = server.URL + "/"
-	if text, err := g.Answer(context.Background(), "s", "u", nil); err != nil || text != "ok" {
+	if text, err := g.Answer(context.Background(), "s", "u", nil, answerSchema); err != nil || text != "ok" {
 		t.Fatalf("text = %q, err = %v", text, err)
 	}
 	// The busy first model is retried once, then the spare one answers.

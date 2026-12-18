@@ -27,3 +27,39 @@
 .assistant-diff--before p { color: var(--color-text-secondary); }
 .assistant-diff--after { background: var(--color-success-soft); }
 .assistant-suggestions .ui-button { justify-self: start; margin-top: .25rem; }
+
+/* Resume check: red = cut, yellow = rewrite, green = keep. */
+.resume-check { display: grid; gap: .75rem; margin-top: 1rem; }
+.resume-check h2 { margin-bottom: 0; }
+.resume-check__run { justify-self: start; }
+.resume-check__verdict { display: flex; gap: .875rem; align-items: flex-start; padding: .75rem 1rem; border-radius: 12px; background: var(--color-background); }
+.resume-check__score { flex: none; font-size: 1.25rem; font-weight: 800; color: var(--color-text-primary); }
+.resume-check__legend { display: flex; flex-wrap: wrap; gap: .5rem; list-style: none; margin: 0; padding: 0; }
+.resume-check__legend li { padding: .2rem .625rem; border-radius: 999px; font-size: .8125rem; font-weight: 600; }
+.resume-check__parts { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.resume-check__parts li { border-radius: 10px; border-left: 4px solid; padding: .625rem .875rem; display: grid; gap: .25rem; }
+.resume-check .is-remove { background: var(--color-error-soft); border-color: var(--color-error); color: var(--color-error); }
+.resume-check .is-weak { background: var(--color-warning-soft); border-color: var(--color-warning); color: var(--color-warning); }
+.resume-check .is-ok { background: var(--color-success-soft); border-color: var(--color-success); color: var(--color-success); }
+.resume-check__section { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.resume-check__parts .resume-check__text { color: var(--color-text-primary); white-space: pre-wrap; }
+.resume-check__parts .is-remove .resume-check__text, .resume-check__parts li.is-remove .resume-check__text { text-decoration: line-through; color: var(--color-text-secondary); }
+.resume-check__parts .resume-check__issue { color: var(--color-text-secondary); font-size: .875rem; }
+.resume-check__parts .resume-check__fix { color: var(--color-success); font-weight: 600; }
+.resume-check > .ui-button { justify-self: start; }
+.resume-sheet { border: 1px solid var(--color-border); border-radius: 12px; padding: 1.5rem; background: #fff; color: #111; font-size: .9375rem; line-height: 1.5; outline: none; }
+.resume-sheet:focus { border-color: var(--color-text-muted); }
+.resume-sheet h1 { margin: 0; font-size: 1.5rem; font-weight: 800; }
+.resume-sheet h2 { margin: 1rem 0 .375rem; font-size: .8125rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: #444; border-bottom: 1px solid #ddd; padding-bottom: .25rem; }
+.resume-sheet p { margin: 0 0 .25rem; color: #111; }
+.resume-sheet ul { margin: .25rem 0 .5rem; padding-left: 1.25rem; list-style: disc; }
+.resume-sheet__headline { font-weight: 700; font-size: 1.0625rem; }
+.resume-sheet__contacts { color: #555 !important; font-size: .875rem; }
+.resume-sheet__job { margin-bottom: .5rem; }
+
+@media print {
+  body * { visibility: hidden !important; }
+  .resume-sheet, .resume-sheet * { visibility: visible !important; }
+  .resume-sheet { position: absolute; inset: 0 auto auto 0; width: 100%; border: 0; border-radius: 0; padding: 0; font-size: 11pt; }
+  @page { margin: 16mm; }
+}

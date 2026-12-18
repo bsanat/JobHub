@@ -17,7 +17,7 @@ type fakeModel struct {
 	pdf    []byte
 }
 
-func (f *fakeModel) Answer(_ context.Context, _, user string, pdf []byte) (string, error) {
+func (f *fakeModel) Answer(_ context.Context, _, user string, pdf []byte, _ map[string]any) (string, error) {
 	f.user, f.pdf = user, pdf
 	return f.answer, f.err
 }
@@ -141,7 +141,7 @@ func TestDayFollowsAlmatyMidnight(t *testing.T) {
 
 type pickyModel struct{ calls []int }
 
-func (m *pickyModel) Answer(_ context.Context, _, user string, pdf []byte) (string, error) {
+func (m *pickyModel) Answer(_ context.Context, _, user string, pdf []byte, _ map[string]any) (string, error) {
 	m.calls = append(m.calls, len(pdf))
 	if len(pdf) > 0 {
 		return "", ErrBadFile
