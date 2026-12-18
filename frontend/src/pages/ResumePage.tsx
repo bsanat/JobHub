@@ -1,6 +1,6 @@
 import { formatDate } from "../lib/formatDate";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, FileText, Trash2, Upload } from "lucide-react";
+import { Download, FileText, RefreshCw, Trash2, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router-dom";
@@ -149,29 +149,36 @@ export function ResumePage() {
                         type="button"
                         variant="secondary"
                         size="sm"
-                        leadingIcon={<Download size={15} />}
+                        className="resume-icon-button"
+                        aria-label={t("resume.download")}
+                        data-tip={t("resume.download")}
+                        leadingIcon={<Download size={17} />}
                         isLoading={isDownloading}
                         disabled={remove.isPending || upload.isPending}
                         onClick={() => void download()}
                       >
-                        {t("resume.download")}
                       </Button>
                       <Button
                         type="button"
                         variant="secondary"
                         size="sm"
-                        leadingIcon={<Upload size={15} />}
+                        className="resume-icon-button"
+                        aria-label={t("resume.replace")}
+                        data-tip={t("resume.replace")}
+                        leadingIcon={<RefreshCw size={17} />}
                         isLoading={upload.isPending}
                         disabled={remove.isPending || isDownloading}
                         onClick={() => fileRef.current?.click()}
                       >
-                        {t("resume.replace")}
                       </Button>
                       <Button
                         type="button"
                         variant="danger"
                         size="sm"
-                        leadingIcon={<Trash2 size={15} />}
+                        className="resume-icon-button"
+                        aria-label={t("resume.delete")}
+                        data-tip={t("resume.delete")}
+                        leadingIcon={<Trash2 size={17} />}
                         isLoading={remove.isPending}
                         disabled={upload.isPending || isDownloading}
                         onClick={() =>
@@ -179,7 +186,6 @@ export function ResumePage() {
                           remove.mutate()
                         }
                       >
-                        {t("resume.delete")}
                       </Button>
                     </div>
                   </div>
