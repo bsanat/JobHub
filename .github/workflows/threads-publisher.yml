@@ -1,0 +1,71 @@
+name: Threads vacancy publisher
+
+# One vacancy every two hours from 09:15 to 21:15 Almaty time (7 posts a day).
+on:
+  schedule:
+    - cron: '15 4-16/2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: threads-publisher-production
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      APP_ENV: production
+      DATABASE_URL: ${{ secrets.PUBLIC_IMPORT_DATABASE_URL }}
+      PUBLIC_IMPORT_DATABASE_HOST: ${{ vars.PUBLIC_IMPORT_DATABASE_HOST }}
+      PUBLIC_IMPORT_DATABASE_USER: ${{ vars.PUBLIC_IMPORT_DATABASE_USER }}
+      PGX_QUERY_EXEC_MODE: exec
+      FRONTEND_ORIGIN: https://jobhub-lovat.vercel.app
+      JOBHUB_PUBLIC_BASE_URL: https://jobhub-lovat.vercel.app
+      THREADS_TELEGRAM_CHANNEL_URL: https://t.me/jobhu_test_jobs_2026
+      THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+      THREADS_PUBLISHER_ENABLED: 'true'
+      THREADS_BATCH: '1'
+    steps:
+      - name: Check publisher gate
+        id: gate
+        env:
+          PUBLISHER_SWITCH: ${{ vars.THREADS_PUBLISHER_ENABLED }}
+        run: |
+          if [ "$GITHUB_REF" != 'refs/heads/main' ]; then
+            echo 'Publisher disabled: this run is not on main'
+            exit 0
+          fi
+          if [ "$PUBLISHER_SWITCH" != 'true' ]; then
+            echo 'Publisher disabled: THREADS_PUBLISHER_ENABLED is not true'
+            exit 0
+          fi
+          echo 'run=true' >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.run == 'true'
+      - uses: actions/setup-go@v5
+        if: steps.gate.outputs.run == 'true'
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - name: Validate configuration
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          test -n "$DATABASE_URL" || { echo 'Missing PUBLIC_IMPORT_DATABASE_URL secret'; exit 1; }
+          python3 - <<'PY'
+          import os
+          from urllib.parse import urlsplit
+
+          parsed = urlsplit(os.environ['DATABASE_URL'])
+          if (parsed.scheme not in ('postgres', 'postgresql') or
+              parsed.hostname != os.environ['PUBLIC_IMPORT_DATABASE_HOST'] or
+              parsed.username != os.environ['PUBLIC_IMPORT_DATABASE_USER']):
+              raise SystemExit('Production database identity check failed')
+          PY
+      - name: Publish
+        if: steps.gate.outputs.run == 'true'
+        working-directory: backend
+        run: go run ./cmd/threads-publisher
