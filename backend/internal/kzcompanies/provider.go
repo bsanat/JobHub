@@ -75,7 +75,11 @@ func (p Provider) Collect(ctx context.Context) (providers.Result, error) {
 			continue
 		}
 		item.Source = p.Source()
-		item.CompanyNameRaw = p.SourceConfig.Company
+		// A marketplace source (the Astana Hub board) lists many employers:
+		// keep the company the adapter read from the vacancy page.
+		if p.SourceConfig.ID != "astana_hub_market" || strings.TrimSpace(item.CompanyNameRaw) == "" {
+			item.CompanyNameRaw = p.SourceConfig.Company
+		}
 		if htmlTag.MatchString(item.Description) {
 			item.Description = greenhouse.FormattedText(item.Description)
 		}
