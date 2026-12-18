@@ -25,7 +25,7 @@ type PGStore struct {
 // back of the line so the feed is not one employer in a row.
 const candidatesSQL = `
 SELECT j.id::text, j.title, COALESCE(c.name, j.company_name_raw, ''),
-       COALESCE(j.location_raw, ''), COALESCE(j.work_mode, ''),
+       COALESCE(j.location_raw, ''), COALESCE(j.work_mode, ''), COALESCE(j.description, ''),
        j.salary_raw, j.salary_min::text, j.salary_max::text, j.salary_currency,
        j.salary_period, j.salary_visible
 FROM jobhub.jobs j
@@ -36,6 +36,7 @@ WHERE s.enabled
   AND s.production_permissions_confirmed
   AND s.provider <> 'demo'
   AND jobhub.job_is_listed(j)
+  AND length(btrim(COALESCE(j.description, ''))) >= 150
   AND COALESCE(j.published_at, j.first_seen_at) > now() - $1::interval
   AND NOT EXISTS (
       SELECT 1 FROM jobhub.users creator
@@ -172,7 +173,7 @@ func scanVacancies(rows pgx.Rows) ([]Vacancy, error) {
 	for rows.Next() {
 		var v Vacancy
 		var raw, min, max, currency, period sql.NullString
-		if err := rows.Scan(&v.ID, &v.Title, &v.Company, &v.Location, &v.WorkMode, &raw, &min, &max, &currency, &period, &v.SalaryVisible); err != nil {
+		if err := rows.Scan(&v.ID, &v.Title, &v.Company, &v.Location, &v.WorkMode, &v.Description, &raw, &min, &max, &currency, &period, &v.SalaryVisible); err != nil {
 			return nil, fmt.Errorf("scan threads candidate: %w", err)
 		}
 		v.SalaryRaw, v.SalaryMin, v.SalaryMax, v.SalaryCurrency, v.SalaryPeriod = raw.String, min.String, max.String, currency.String, period.String

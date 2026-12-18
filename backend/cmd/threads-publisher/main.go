@@ -71,7 +71,8 @@ func run(logger *slog.Logger) error {
 		}
 		for _, item := range items {
 			text := threadspublisher.FormatPost(item, links)
-			fmt.Printf("----- %s (%d/%d)\n%s\n\n", item.ID, threadspublisher.Length(text), threadspublisher.MaxPostLength, text)
+			fmt.Printf("----- %s (%d/%d)\n%s\n--- полный текст: %d символов\n--- комментарий:\n%s\n\n", item.ID, threadspublisher.Length(text), threadspublisher.MaxPostLength, text,
+				len([]rune(threadspublisher.FormatAttachment(item))), threadspublisher.FormatReply(item, links))
 		}
 		fmt.Printf("%d vacancies ready to post\n", len(items))
 		return nil

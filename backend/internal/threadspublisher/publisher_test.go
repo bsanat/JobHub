@@ -14,13 +14,21 @@ import (
 
 var testLinks = Links{SiteURL: "https://jobhub.example", ChannelURL: "https://t.me/jobhub_channel"}
 
-func TestFormatPostHasJobSiteAndChannel(t *testing.T) {
-	text := FormatPost(Vacancy{
+func TestFormatPostHasVacancyAndReplyHasLinks(t *testing.T) {
+	v := Vacancy{
 		ID: "job-1", Title: "Backend-разработчик (Go)", Company: "Kaspi.kz", Location: "Алматы",
 		WorkMode: "hybrid", SalaryMin: "800000.00", SalaryCurrency: "KZT", SalaryVisible: true,
-	}, testLinks)
+		Description: "Требования:\nопыт Go от 3 лет\nPostgreSQL",
+	}
+	text := FormatPost(v, testLinks) + "\n" + FormatReply(v, testLinks)
+	if strings.Contains(FormatPost(v, testLinks), "https://") {
+		t.Fatalf("post has links: %s", FormatPost(v, testLinks))
+	}
+	if FormatAttachment(v) != "Требования:\nопыт Go от 3 лет\nPostgreSQL" {
+		t.Fatalf("attachment = %q", FormatAttachment(v))
+	}
 	for _, want := range []string{
-		"💼 Backend-разработчик (Go)", "🏢 Kaspi.kz", "📍 Алматы · Гибрид", "💰 от 800 000 ₸",
+		"💼 Backend-разработчик (Go)", "🏢 Kaspi.kz", "📍 Алматы · Гибрид", "💰 от 800 000 ₸", "📝 Требования: опыт Go",
 		"https://jobhub.example/jobs/job-1", "https://t.me/jobhub_channel", "Подпишитесь", "🌐 Все вакансии: https://jobhub.example",
 	} {
 		if !strings.Contains(text, want) {
@@ -40,13 +48,10 @@ func TestFormatPostFitsThreadsLimit(t *testing.T) {
 	text := FormatPost(Vacancy{
 		ID: "job-2", Title: strings.Repeat("Очень длинное название вакансии ", 20),
 		Company: strings.Repeat("Компания ", 20), Location: strings.Repeat("Город ", 20),
-		SalaryRaw: strings.Repeat("9", 80), SalaryVisible: true,
+		SalaryRaw: strings.Repeat("9", 80), SalaryVisible: true, Description: strings.Repeat("Обязанности и требования. ", 100),
 	}, testLinks)
-	if Length(text) > MaxPostLength {
-		t.Fatalf("post is %d long, limit %d", Length(text), MaxPostLength)
-	}
-	if !strings.Contains(text, "https://t.me/jobhub_channel") || !strings.Contains(text, "/jobs/job-2") {
-		t.Fatalf("links were cut:\n%s", text)
+	if Length(text) > MaxPostLength || !strings.Contains(text, "📝") {
+		t.Fatalf("post is %d long, limit %d:\n%s", Length(text), MaxPostLength, text)
 	}
 }
 
@@ -159,8 +164,9 @@ func TestRunOnceSeedsTokenAndPostsBatch(t *testing.T) {
 	if res.Sent != 2 || len(store.sent) != 2 || store.savedToken != "env" {
 		t.Fatalf("res=%+v sent=%v saved=%q", res, store.sent, store.savedToken)
 	}
-	if api.posts[0].Link != "https://jobhub.example/jobs/a" || api.posts[0].TopicTag != "Вакансии" {
-		t.Fatalf("post = %+v", api.posts[0])
+	if len(api.posts) != 4 || api.posts[0].TopicTag != "Вакансии" || api.posts[1].ReplyTo != "m1" ||
+		!strings.Contains(api.posts[1].Text, "https://jobhub.example/jobs/a") {
+		t.Fatalf("posts = %+v", api.posts)
 	}
 }
 

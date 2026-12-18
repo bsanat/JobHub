@@ -60,6 +60,10 @@ type Post struct {
 	Text     string
 	Link     string
 	TopicTag string
+	// Attachment is a long text (up to 10 000 characters) shown under the post.
+	Attachment string
+	// ReplyTo makes the post a reply (comment) to this post id.
+	ReplyTo string
 }
 
 // CreateContainer prepares a text post. Nothing is visible until Publish.
@@ -70,6 +74,13 @@ func (c *Client) CreateContainer(ctx context.Context, token, userID string, post
 	}
 	if post.TopicTag != "" {
 		form.Set("topic_tag", post.TopicTag)
+	}
+	if post.Attachment != "" {
+		raw, _ := json.Marshal(map[string]string{"plaintext": post.Attachment})
+		form.Set("text_attachment", string(raw))
+	}
+	if post.ReplyTo != "" {
+		form.Set("reply_to_id", post.ReplyTo)
 	}
 	var out struct {
 		ID string `json:"id"`
