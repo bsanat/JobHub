@@ -1,3 +1,5 @@
+import { CookieNotice } from "../components/legal/CookieNotice";
+import { legalLanguage, legalUi } from "../legal/documents";
 import { BriefcaseBusiness, Building2, FileText, MapPin, UserRound } from "lucide-react";
 import { useEffect, type PropsWithChildren } from "react";
 import { useTranslation } from "react-i18next";
@@ -121,11 +123,13 @@ export function SiteShell({ children, variant = "default" }: PropsWithChildren<{
               <a href="/brandguide.html"><FileText size={17} aria-hidden="true" />{t("footer.brandGuide")}</a>
               <Link to="/privacy"><FileText size={17} aria-hidden="true" />{t("footer.privacy")}</Link>
               <Link to="/terms"><FileText size={17} aria-hidden="true" />{t("footer.terms")}</Link>
+              <Link to="/cookies"><FileText size={17} aria-hidden="true" />{legalUi[legalLanguage(i18n.language)].cookiesLink}</Link>
             </nav>
           </div>
           <div className="site-footer__bottom"><p>{t("footer.copyright", { year: new Date().getFullYear() })}</p></div>
         </div>
       </footer>
+      <CookieNotice />
     </div>
   );
 }

@@ -66,3 +66,10 @@
   .legal-page { width: min(100% - 1.5rem, 54rem); padding-bottom: 3rem; }
   .legal-page__section { padding-block: 1.25rem; }
 }
+
+.legal-page__table-wrap { overflow-x: auto; }
+.legal-page__table { width: 100%; border-collapse: collapse; font-size: .9375rem; }
+.legal-page__table th,
+.legal-page__table td { padding: .65rem .75rem; border-bottom: 1px solid var(--color-border); text-align: left; vertical-align: top; color: var(--color-text-secondary); line-height: 1.5; }
+.legal-page__table th { color: var(--color-text-primary); font-weight: 600; white-space: nowrap; }
+.legal-page__table code { font-size: .8125rem; color: var(--color-text-primary); overflow-wrap: anywhere; }

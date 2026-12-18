@@ -2,42 +2,52 @@ import { ArrowLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { SiteShell } from "../layouts/SiteShell";
+import { legalDocuments, legalLanguage, legalUi, type LegalDocumentKey } from "../legal/documents";
 import "./legal.css";
 
-type LegalDocument = "privacy" | "terms";
-
-export function LegalPage({ document }: { document: LegalDocument }) {
-  const { t } = useTranslation();
-  const root = `legal.${document}`;
-  const sections = document === "privacy"
-    ? ["operator", "collect", "use", "providers", "sharing", "rights", "children", "changes", "contact"]
-    : ["service", "accounts", "seeker", "employer", "content", "external", "telegram", "availability", "liability", "contact"];
+export function LegalPage({ document }: { document: LegalDocumentKey }) {
+  const { i18n } = useTranslation();
+  const language = legalLanguage(i18n.language);
+  const doc = legalDocuments[language][document];
 
   return (
     <SiteShell>
       <article className="legal-page page-container">
         <Link className="legal-page__back" to="/">
           <ArrowLeft size={17} aria-hidden="true" />
-          {t("legal.back")}
+          {legalUi[language].back}
         </Link>
         <header className="legal-page__header">
-          <h1>{t(`${root}.title`)}</h1>
-          <p>{t(`${root}.updated`)}</p>
-          <div className="legal-page__intro">{t(`${root}.intro`)}</div>
+          <h1>{doc.title}</h1>
+          <p>{doc.updated}</p>
+          <div className="legal-page__intro">{doc.intro}</div>
         </header>
-        {sections.map((section) => {
-          const content = t(`${root}.${section}`, { returnObjects: true });
-          return (
-            <section className="legal-page__section" key={section}>
-              <h2>{t(`${root}.${section}Title`)}</h2>
-              {Array.isArray(content) ? (
-                <ul>{content.map((item) => <li key={item}>{item}</li>)}</ul>
-              ) : (
-                <p>{typeof content === "string" ? content : ""}</p>
-              )}
-            </section>
-          );
-        })}
+        {doc.sections.map((section) => (
+          <section className="legal-page__section" key={section.title}>
+            <h2>{section.title}</h2>
+            {section.text ? <p>{section.text}</p> : null}
+            {section.items ? <ul>{section.items.map((item) => <li key={item}>{item}</li>)}</ul> : null}
+            {section.cookies ? (
+              <div className="legal-page__table-wrap">
+                <table className="legal-page__table">
+                  <thead>
+                    <tr>{section.cookies.headers.map((header) => <th key={header} scope="col">{header}</th>)}</tr>
+                  </thead>
+                  <tbody>
+                    {section.cookies.rows.map((row) => (
+                      <tr key={row.name}>
+                        <td><code>{row.name}</code></td>
+                        <td>{row.purpose}</td>
+                        <td>{row.lifetime}</td>
+                        <td>{row.kind}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : null}
+          </section>
+        ))}
       </article>
     </SiteShell>
   );

@@ -54,6 +54,7 @@ export default function App() {
           <Route path="/companies/:companyId" element={<CompanyProfilePage />} />
           <Route path="/privacy" element={<LegalPage document="privacy" />} />
           <Route path="/terms" element={<LegalPage document="terms" />} />
+          <Route path="/cookies" element={<LegalPage document="cookies" />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/auth/callback" element={<AuthCallbackPage />} />
