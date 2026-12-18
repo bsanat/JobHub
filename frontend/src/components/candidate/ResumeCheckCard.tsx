@@ -1,8 +1,6 @@
-import { useMutation } from "@tanstack/react-query";
-import { Download, FileSearch } from "lucide-react";
+import { Download } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
-import { assistantRepository, type ResumeCheck } from "../../api/http/HttpAssistantRepository";
+import type { ResumeCheck } from "../../api/http/HttpAssistantRepository";
 import type { CandidateProfile } from "../../api/models/candidate";
 import { useAuth } from "../../app/authContext";
 import { Button } from "../ui/Button";
@@ -10,22 +8,15 @@ import { ProfileAutofill } from "./ProfileAutofill";
 
 interface Props {
   profile?: CandidateProfile;
-  instruction: string;
-  ready: boolean;
-  errorKey: (error: unknown) => string;
-  check?: ResumeCheck;
-  onCheck: (check: ResumeCheck) => void;
+  check: ResumeCheck;
 }
 
 /** Marks what to cut (red) and rewrite (yellow) in the uploaded PDF and offers the rewritten resume as a PDF. */
-export function ResumeCheckCard({ profile, instruction, ready, errorKey, check, onCheck }: Props) {
-  const { t, i18n } = useTranslation();
+export function ResumeCheckCard({ profile, check }: Props) {
+  const { t } = useTranslation();
   const { session } = useAuth();
-  const run = useMutation({
-    mutationFn: () => assistantRepository.checkResume(i18n.language.startsWith("kk") ? "kk" : "ru", instruction, session!.csrfToken),
-    onSuccess: onCheck,
-  });
-  const hasResume = Boolean(profile?.resume);
+  // Only what needs work is shown; the parts that are fine stay out of the way.
+  const changes = check.parts.filter((part) => part.status !== "ok");
 
   const download = () => {
     // The browser's print dialog saves the sheet as a PDF; its file name comes from the page title.
@@ -35,7 +26,7 @@ export function ResumeCheckCard({ profile, instruction, ready, errorKey, check, 
     document.title = title;
   };
 
-  const r = check?.resume;
+  const r = check.resume;
   const contacts = [profile?.city, profile?.phone, session?.user.email].filter(Boolean).join(" · ");
   const links = [profile?.linkedin, profile?.github, profile?.portfolio, profile?.website].filter(Boolean).map((link) => link!.replace(/^https?:\/\/(www\.)?/, "")).join(" · ");
   const unfilled = r ? /\[[^\]]*\]/.test(JSON.stringify(r)) : false;
@@ -43,31 +34,25 @@ export function ResumeCheckCard({ profile, instruction, ready, errorKey, check, 
   return (
     <section className="assistant-card resume-check" id="resume-check">
       <h2>{t("assistant.resumeCheck.title")}</h2>
-      <p className="assistant-note">{t("assistant.resumeCheck.description")}</p>
-      {hasResume ? (
-        <Button className="resume-check__run" variant="secondary" leadingIcon={<FileSearch size={17} />} isLoading={run.isPending} disabled={!ready} onClick={() => run.mutate()}>
-          {run.isPending ? t("assistant.resumeCheck.working") : t("assistant.resumeCheck.run")}
-        </Button>
-      ) : (
-        <p className="assistant-note">
-          {t("assistant.resumeCheck.noResume")} <Link to="/resume">{t("assistant.resumeCheck.upload")}</Link>
-        </p>
-      )}
-      {run.isError ? <p className="assistant-error" role="alert">{t(errorKey(run.error))}</p> : null}
-
-      {check && r ? (
+      {r ? (
         <>
           <div className="resume-check__verdict">
             <strong className="resume-check__score" aria-label={t("assistant.resumeCheck.scoreLabel")}>{check.score}/100</strong>
             <p>{check.verdict}</p>
           </div>
-          <ul className="resume-check__legend" aria-label={t("assistant.resumeCheck.legend")}>
-            <li className="is-remove">{t("assistant.resumeCheck.remove")}</li>
-            <li className="is-weak">{t("assistant.resumeCheck.weak")}</li>
-            <li className="is-ok">{t("assistant.resumeCheck.ok")}</li>
-          </ul>
+          {check.profile && profile ? <ProfileAutofill key={JSON.stringify(check.profile)} profile={profile} draft={check.profile} /> : null}
+
+          <h3>{t("assistant.resumeCheck.changes")}</h3>
+          {changes.length ? (
+            <ul className="resume-check__legend" aria-label={t("assistant.resumeCheck.legend")}>
+              <li className="is-remove">{t("assistant.resumeCheck.remove")}</li>
+              <li className="is-weak">{t("assistant.resumeCheck.weak")}</li>
+            </ul>
+          ) : (
+            <p className="assistant-note">{t("assistant.resumeCheck.noChanges")}</p>
+          )}
           <ol className="resume-check__parts">
-            {check.parts.map((part, index) => (
+            {changes.map((part, index) => (
               <li key={index} className={`is-${part.status}`}>
                 <span className="resume-check__section">
                   {part.section} · {t(`assistant.resumeCheck.${part.status}`)}
@@ -78,8 +63,6 @@ export function ResumeCheckCard({ profile, instruction, ready, errorKey, check, 
               </li>
             ))}
           </ol>
-
-          {check.profile && profile ? <ProfileAutofill key={JSON.stringify(check.profile)} profile={profile} draft={check.profile} /> : null}
 
           <h3>{t("assistant.resumeCheck.newResume")}</h3>
           <p className="assistant-note">{t(unfilled ? "assistant.resumeCheck.fillHint" : "assistant.resumeCheck.editHint")}</p>

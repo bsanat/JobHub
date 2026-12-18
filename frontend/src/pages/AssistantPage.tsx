@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
-import { Check, ExternalLink, Sparkles } from "lucide-react";
+import { Check, ExternalLink, FileSearch } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -75,12 +75,15 @@ export function AssistantPage() {
   const [drafts, setDrafts] = useState<Record<number, string>>({});
   const status = useQuery({ queryKey: ["assistant-status"], queryFn: () => assistantRepository.status() });
   const profile = useQuery({ queryKey: ["candidate-profile"], queryFn: () => repositories.candidate.getProfile() });
-  const review = useMutation({
-    mutationFn: () => assistantRepository.review(i18n.language.startsWith("kk") ? "kk" : "ru", instruction, session!.csrfToken),
+  // One button: the resume check reads the PDF, fills the profile and marks what to rewrite.
+  const run = useMutation({
+    mutationFn: () => assistantRepository.checkResume(i18n.language.startsWith("kk") ? "kk" : "ru", instruction, session!.csrfToken),
     onSuccess: (data) => {
-      showReview(data);
+      setResult(undefined);
+      setCheck(data);
       client.setQueryData(["assistant-status"], { ...status.data, remaining: data.remaining });
       void client.invalidateQueries({ queryKey: ["assistant-history"] });
+      setTimeout(() => document.getElementById("resume-check")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
     },
   });
   function showReview(data: AssistantResult) {
@@ -89,10 +92,11 @@ export function AssistantPage() {
     setDrafts({});
   }
   function openHistory(item: HistoryResult) {
-    if (item.kind === "review") showReview(item.result);
-    else setCheck(item.result);
+    // Older entries are profile reviews from before the single check.
+    if (item.kind === "review") { setCheck(undefined); showReview(item.result); }
+    else { setResult(undefined); setCheck(item.result); }
     // Wait for the opened answer to render, then bring it into view.
-    requestAnimationFrame(() => document.getElementById(item.kind === "review" ? "assistant-review" : "resume-check")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    setTimeout(() => document.getElementById(item.kind === "review" ? "assistant-review" : "resume-check")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
   }
   const apply = useMutation({
     mutationFn: async (index: number) => {
@@ -109,7 +113,8 @@ export function AssistantPage() {
   });
 
   const remaining = status.data?.remaining ?? 0;
-  const ready = status.data?.configured && remaining > 0;
+  const hasResume = Boolean(profile.data?.resume);
+  const ready = status.data?.configured && remaining > 0 && hasResume;
 
   return (
     <CandidateWorkspaceLayout>
@@ -137,30 +142,22 @@ export function AssistantPage() {
             onChange={(event) => setInstruction(event.target.value)}
           />
           <div className="assistant-ask__row">
-            <Button leadingIcon={<Sparkles size={17} />} isLoading={review.isPending} disabled={!ready} onClick={() => review.mutate()}>
-              {review.isPending ? t("assistant.working") : t("assistant.run")}
+            <Button leadingIcon={<FileSearch size={17} />} isLoading={run.isPending} disabled={!ready} onClick={() => run.mutate()}>
+              {run.isPending ? t("assistant.resumeCheck.working") : t("assistant.resumeCheck.run")}
             </Button>
             <span className="assistant-ask__left">{t("assistant.remaining", { count: remaining, limit: status.data.dailyLimit })}</span>
           </div>
           <p className="assistant-privacy">{t("assistant.privacy")}</p>
-          {review.isError ? <p className="assistant-error" role="alert">{t(errorKey(review.error))}</p> : null}
+          {profile.data && !hasResume ? (
+            <p className="assistant-note">
+              {t("assistant.resumeCheck.noResume")} <Link to="/resume">{t("assistant.resumeCheck.upload")}</Link>
+            </p>
+          ) : null}
+          {run.isError ? <p className="assistant-error" role="alert">{t(errorKey(run.error))}</p> : null}
         </section>
       )}
 
-      {status.data?.configured ? (
-        <ResumeCheckCard
-          profile={profile.data}
-          instruction={instruction}
-          ready={Boolean(ready)}
-          errorKey={errorKey}
-          check={check}
-          onCheck={(data) => {
-            setCheck(data);
-            client.setQueryData(["assistant-status"], { ...status.data, remaining: data.remaining });
-            void client.invalidateQueries({ queryKey: ["assistant-history"] });
-          }}
-        />
-      ) : null}
+      {check ? <ResumeCheckCard profile={profile.data} check={check} /> : null}
 
       {result ? (
         <div className="assistant-result" id="assistant-review">
