@@ -8,9 +8,9 @@ export function JobHubLoader() {
       <span className="jobhub-loader__stage" aria-hidden="true">
         <img
           className="jobhub-loader__logo"
-          src="/brand/jobhub-mark.png"
-          width="256"
-          height="256"
+          src="/brand/jobhub-mark-180.png"
+          width="120"
+          height="120"
           alt=""
         />
         <span className="jobhub-loader__orbit">

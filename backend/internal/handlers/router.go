@@ -64,8 +64,8 @@ func NewRouter(health HealthChecker, logger *slog.Logger, origin string, extras 
 	}))
 	router.GET("/api/v1/health", Health(health, logger))
 	if jobReader != nil {
-		router.GET("/api/v1/jobs", ListJobs(jobReader, logger))
-		router.GET("/api/v1/jobs/:id", GetJob(jobReader, logger))
+		router.GET("/api/v1/jobs", middleware.PublicCache(publicListCache), ListJobs(jobReader, logger))
+		router.GET("/api/v1/jobs/:id", middleware.PublicCache(publicListCache), GetJob(jobReader, logger))
 	}
 	if authService != nil {
 		RegisterAuthRoutes(router, authService, logger, origin, environment, limits, captcha)
@@ -101,3 +101,7 @@ func NewRouter(health HealthChecker, logger *slog.Logger, origin string, extras 
 	})
 	return router
 }
+
+// publicListCache keeps public vacancy and company answers at the CDN for a
+// minute and serves a slightly older copy while it refreshes.
+const publicListCache = "public, max-age=0, s-maxage=60, stale-while-revalidate=120"

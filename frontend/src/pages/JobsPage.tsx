@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Filter, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -35,7 +35,7 @@ export function JobsPage() {
     if (!isLanding) return parsed;
     return { ...parsed, city: landingCity, query: parsed.query ?? landingCategory?.query };
   }, [urlParams, isLanding, landingCity, landingCategory]);
-  const jobs = useQuery({ queryKey: ["jobs", search], queryFn: () => repositories.jobs.search(search), staleTime: 2 * 60_000 });
+  const jobs = useQuery({ queryKey: ["jobs", search], queryFn: () => repositories.jobs.search(search), staleTime: 2 * 60_000, placeholderData: keepPreviousData });
   const setSearch = (next: JobSearchParams) => {
     if (isLanding && next.page !== search.page && next.query === search.query && next.city === search.city) {
       setUrlParams(next.page && next.page > 1 ? { page: String(next.page) } : {});
@@ -74,7 +74,7 @@ export function JobsPage() {
             <div className="results-toolbar"><h2 id="results-title">{jobs.data ? t("jobs.resultCount", { count: jobs.data.total }) : t("jobs.results")}</h2><label><span>{t("jobs.sortLabel")}</span><select value={search.sort} onChange={(event) => setSearch({ ...search, sort: event.target.value === "oldest" ? "oldest" : "newest", page: 1 })}><option value="newest">{t("jobs.newest")}</option><option value="oldest">{t("jobs.oldest")}</option></select></label></div>
             {jobs.isPending ? <JobListSkeleton label={t("jobs.loading")} /> : null}
             {jobs.isError ? <ErrorState title={t("jobs.errorTitle")} description={t("jobs.errorDescription")} actionLabel={t("common.retry")} onAction={() => void jobs.refetch()} /> : null}
-            {jobs.data?.items.length === 0 ? <EmptyState illustration="/illustrations/empty-jobs.png" title={t("jobs.emptyTitle")} description={t("jobs.emptyDescription")} actionLabel={t("jobs.reset")} onAction={clear} /> : null}
+            {jobs.data?.items.length === 0 ? <EmptyState illustration="/illustrations/empty-jobs.webp" title={t("jobs.emptyTitle")} description={t("jobs.emptyDescription")} actionLabel={t("jobs.reset")} onAction={clear} /> : null}
             {jobs.data?.items.length ? <div className="job-list">{jobs.data.items.map((job) => <MarketplaceJobRow key={job.id} job={job} />)}</div> : null}
             {jobs.data ? <AlertSubscribe query={search.query} city={search.city} /> : null}
             {jobs.data && jobs.data.totalPages > 1 ? <div className="results-pagination"><Pagination page={jobs.data.page} totalPages={jobs.data.totalPages} onChange={(page) => setSearch({ ...search, page })} label={t("jobs.pagination")} previousLabel={t("common.previous")} nextLabel={t("common.next")} pageLabel={(page) => t("common.page", { page })} /></div> : null}

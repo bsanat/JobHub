@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"errors"
+	"jobhub-ai/backend/internal/middleware"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -39,9 +40,9 @@ type companyRequest struct {
 }
 
 func RegisterCompanyRoutes(router *gin.Engine, store companies.Store, authService auth.Service, logger *slog.Logger, origin string) {
-	router.GET("/api/v1/companies", listCompanies(store, logger))
-	router.GET("/api/v1/companies/:id", getCompany(store, logger))
-	router.GET("/api/v1/companies/:id/jobs", listCompanyJobs(store, logger))
+	router.GET("/api/v1/companies", middleware.PublicCache(publicListCache), listCompanies(store, logger))
+	router.GET("/api/v1/companies/:id", middleware.PublicCache(publicListCache), getCompany(store, logger))
+	router.GET("/api/v1/companies/:id/jobs", middleware.PublicCache(publicListCache), listCompanyJobs(store, logger))
 	if authService == nil {
 		return
 	}

@@ -108,7 +108,7 @@ export function ApplicationsPage() {
       ) : null}
       {apps.data?.length === 0 ? (
         <EmptyState
-          illustration="/illustrations/empty-applications.png"
+          illustration="/illustrations/empty-applications.webp"
           title={t("applications.emptyTitle")}
           description={t("applications.emptyDescription")}
         />

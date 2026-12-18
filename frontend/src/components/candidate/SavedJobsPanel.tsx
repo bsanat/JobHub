@@ -55,7 +55,7 @@ export function SavedJobsPanel() {
       ) : null}
       {saved.data?.length === 0 ? (
         <EmptyState
-          illustration="/illustrations/empty-saved-jobs.png"
+          illustration="/illustrations/empty-saved-jobs.webp"
           title={t("saved.emptyTitle")}
           description={t("saved.emptyDescription")}
           secondary={

@@ -90,7 +90,7 @@ export function OnboardingPage() {
       </a>
       <header className="onboarding-header">
         <img
-          src="/brand/jobhub-logo.png"
+          src="/brand/jobhub-logo.webp"
           width="600"
           height="187"
           alt="JobHub"

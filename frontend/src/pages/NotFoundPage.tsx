@@ -10,7 +10,7 @@ export function NotFoundPage() {
     <SiteShell>
       <div className="page-container not-found-page">
         <EmptyState
-          illustration="/illustrations/jobhub-404.png"
+          illustration="/illustrations/jobhub-404.webp"
           illustrationLoading="eager"
           illustrationWidth={960}
           illustrationHeight={720}

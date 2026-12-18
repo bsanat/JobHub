@@ -1,5 +1,5 @@
 import { CookieNotice } from "../components/legal/CookieNotice";
-import { legalLanguage, legalUi } from "../legal/documents";
+import { legalLanguage, legalUi } from "../legal/ui";
 import { BriefcaseBusiness, Building2, FileText, MapPin, UserRound } from "lucide-react";
 import { useEffect, type PropsWithChildren } from "react";
 import { useTranslation } from "react-i18next";
@@ -47,9 +47,9 @@ export function SiteShell({ children, variant = "default" }: PropsWithChildren<{
           <Link className="brand" to="/" aria-label={t("nav.homeLabel")}>
             <img
               className="brand__logo"
-              src="/brand/jobhub-logo.png"
-              width="600"
-              height="187"
+              src="/brand/jobhub-logo.webp"
+              width="300"
+              height="94"
               alt=""
             />
             <img
@@ -106,7 +106,7 @@ export function SiteShell({ children, variant = "default" }: PropsWithChildren<{
         <div className="page-container site-footer__inner">
           <div className="site-footer__brand-block">
             <Link className="brand brand--small" to="/" aria-label={t("nav.homeLabel")}>
-              <img className="brand__logo" src="/brand/jobhub-logo.png" width="600" height="187" alt="" />
+              <img className="brand__logo" src="/brand/jobhub-logo.webp" width="300" height="94" alt="" />
             </Link>
             <p>{t("footer.description")}</p>
             <span className="site-footer__location"><MapPin size={16} aria-hidden="true" />{t("footer.market")}</span>

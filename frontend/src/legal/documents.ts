@@ -2,8 +2,9 @@
 // They describe what the site really stores: keep them in step with the code
 // (migrations, cookies, localStorage keys, outside services).
 
+import type { LegalLanguage } from "./ui";
+
 export type LegalDocumentKey = "privacy" | "terms" | "cookies";
-export type LegalLanguage = "ru" | "kk";
 
 export type CookieRow = { name: string; purpose: string; lifetime: string; kind: string };
 
@@ -306,12 +307,3 @@ export const legalDocuments: Record<LegalLanguage, Record<LegalDocumentKey, Lega
     },
   },
 };
-
-export const legalUi = {
-  ru: { back: "На главную", cookiesLink: "Cookie", notice: "Мы используем только необходимые cookie: для входа и безопасности. Рекламы и слежки нет.", noticeMore: "Подробнее", noticeOk: "Понятно", consent: "Продолжая, вы принимаете", consentTerms: "Условия использования", consentAnd: "и", consentPrivacy: "Политику конфиденциальности" },
-  kk: { back: "Басты бетке", cookiesLink: "Cookie", notice: "Біз тек қажетті cookie қолданамыз: кіру мен қауіпсіздік үшін. Жарнама мен бақылау жоқ.", noticeMore: "Толығырақ", noticeOk: "Түсінікті", consent: "Жалғастыра отырып, сіз", consentTerms: "Пайдалану шарттарын", consentAnd: "және", consentPrivacy: "Құпиялылық саясатын қабылдайсыз" },
-} satisfies Record<LegalLanguage, Record<string, string>>;
-
-export function legalLanguage(language: string | undefined): LegalLanguage {
-  return language?.startsWith("kk") ? "kk" : "ru";
-}

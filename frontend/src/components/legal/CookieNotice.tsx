@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { legalLanguage, legalUi } from "../../legal/documents";
+import { legalLanguage, legalUi } from "../../legal/ui";
 import "./legal-notice.css";
 
 const STORAGE_KEY = "jobhub.cookieNotice";

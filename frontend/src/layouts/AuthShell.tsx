@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { LanguageSelect } from "../components/i18n/LanguageSelect";
 import { CookieNotice } from "../components/legal/CookieNotice";
-import { legalLanguage, legalUi } from "../legal/documents";
+import { legalLanguage, legalUi } from "../legal/ui";
 
 // Minimal frame for sign-in and sign-up: logo, one card, a thin footer.
 export function AuthShell({ children }: PropsWithChildren) {
@@ -18,7 +18,7 @@ export function AuthShell({ children }: PropsWithChildren) {
       <a className="skip-link" href="#main-content">{t("common.skipToContent")}</a>
       <header className="auth-shell__top">
         <Link className="brand" to="/" aria-label={t("nav.homeLabel")}>
-          <img className="brand__logo" src="/brand/jobhub-logo.png" width="600" height="187" alt="" />
+          <img className="brand__logo" src="/brand/jobhub-logo.webp" width="300" height="94" alt="" />
         </Link>
       </header>
       <main id="main-content" className="auth-shell__main">

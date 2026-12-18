@@ -2,7 +2,8 @@ import { ArrowLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { SiteShell } from "../layouts/SiteShell";
-import { legalDocuments, legalLanguage, legalUi, type LegalDocumentKey } from "../legal/documents";
+import { legalDocuments, type LegalDocumentKey } from "../legal/documents";
+import { legalLanguage, legalUi } from "../legal/ui";
 import "./legal.css";
 
 export function LegalPage({ document }: { document: LegalDocumentKey }) {
