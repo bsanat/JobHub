@@ -106,3 +106,15 @@ jobs:
           IFS="$old_ifs"
           echo "Imported sources: $succeeded; failed:${failed:- none}" >> "$GITHUB_STEP_SUMMARY"
           test "$succeeded" -gt 0
+      - name: Send new vacancies to Telegram bot subscribers
+        if: ${{ !cancelled() }}
+        working-directory: backend
+        env:
+          TELEGRAM_ALERTS_BOT_TOKEN: ${{ secrets.TELEGRAM_ALERTS_BOT_TOKEN }}
+          JOBHUB_PUBLIC_BASE_URL: ${{ vars.JOBHUB_PUBLIC_BASE_URL }}
+        run: |
+          if [ -z "$TELEGRAM_ALERTS_BOT_TOKEN" ] || [ -z "$JOBHUB_PUBLIC_BASE_URL" ]; then
+            echo "::notice::Telegram bot is not configured; skipping notifications"
+            exit 0
+          fi
+          go run ./cmd/telegram-notify | tee -a "$GITHUB_STEP_SUMMARY"

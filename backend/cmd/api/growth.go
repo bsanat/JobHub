@@ -21,7 +21,15 @@ import (
 	"jobhub-ai/backend/internal/handlers"
 	"jobhub-ai/backend/internal/mailer"
 	"jobhub-ai/backend/internal/providers/telegram"
+	"jobhub-ai/backend/internal/tgbot"
 )
+
+// newTelegramBot is the registration bot: /start, channel and group links,
+// categories and city (TELEGRAM_BOT_CHANNEL_URL, TELEGRAM_BOT_GROUP_URL).
+func newTelegramBot(pool *pgxpool.Pool, client *telegram.Client, worker *alerts.Worker, baseURL string, logger *slog.Logger, production bool) *tgbot.Bot {
+	return &tgbot.Bot{Store: tgbot.NewStore(pool, production), Telegram: client, Alerts: worker, BaseURL: baseURL,
+		ChannelURL: tgbot.LinkFromEnv("TELEGRAM_BOT_CHANNEL_URL"), GroupURL: tgbot.LinkFromEnv("TELEGRAM_BOT_GROUP_URL"), Logger: logger}
+}
 
 // startGrowth wires job alerts (TELEGRAM_ALERTS_BOT_TOKEN / _USERNAME, SMTP_*),
 // complaints, statistics and the sitemap, and starts the alert worker.
@@ -62,6 +70,7 @@ func startGrowth(ctx context.Context, pool *pgxpool.Pool, logger *slog.Logger, p
 	worker := &alerts.Worker{Store: store, Mail: deps.Mailer, BaseURL: baseURL, Logger: logger, SendHour: hour}
 	if bot != nil {
 		worker.Bot = bot
+		worker.Dispatch = newTelegramBot(pool, bot, worker, baseURL, logger, production).Handle
 	}
 	if os.Getenv("VERCEL") == "1" {
 		logger.Warn("job alert digests disabled in Vercel API; run cmd/job-alerts from cron and use the bot webhook")
@@ -94,7 +103,9 @@ func registerAlertsWebhook(router *gin.Engine, worker *alerts.Worker, logger *sl
 			c.AbortWithStatus(http.StatusBadRequest)
 			return
 		}
-		if msg, ok := update.DirectMessage(); ok {
+		if worker.Dispatch != nil {
+			worker.Dispatch(c.Request.Context(), update)
+		} else if msg, ok := update.DirectMessage(); ok {
 			worker.HandleMessage(c.Request.Context(), msg)
 		}
 		c.Status(http.StatusOK)

@@ -45,6 +45,14 @@ type Worker struct {
 	// SendHour is the local hour (Asia/Almaty) from which daily digests go out.
 	SendHour int
 	Now      func() time.Time
+	// Dispatch, when set, receives every bot update instead of HandleMessage
+	// (the registration bot in package tgbot).
+	Dispatch func(context.Context, telegram.Update)
+}
+
+// UnsubscribeChat turns off the site's saved searches sent to this chat.
+func (w *Worker) UnsubscribeChat(ctx context.Context, chatID int64) (int64, error) {
+	return w.Store.UnsubscribeChat(ctx, chatID)
 }
 
 // almaty is UTC+5 all year (no daylight saving since 2024).
@@ -89,7 +97,9 @@ func (w *Worker) pollBot(ctx context.Context) {
 		}
 		for _, u := range updates {
 			offset = u.ID + 1
-			if msg, ok := u.DirectMessage(); ok {
+			if w.Dispatch != nil {
+				w.Dispatch(ctx, u)
+			} else if msg, ok := u.DirectMessage(); ok {
 				w.HandleMessage(ctx, msg)
 			}
 		}

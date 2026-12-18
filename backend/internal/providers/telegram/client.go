@@ -36,6 +36,17 @@ type Update struct {
 	Message           *message
 	ChannelPost       *message
 	EditedChannelPost *message
+	CallbackQuery     *callbackQuery
+}
+
+type callbackQuery struct {
+	ID      string   `json:"id"`
+	Data    string   `json:"data"`
+	Message *message `json:"message"`
+	From    struct {
+		ID           int64  `json:"id"`
+		LanguageCode string `json:"language_code"`
+	} `json:"from"`
 }
 
 type message struct {
@@ -53,20 +64,23 @@ type message struct {
 	From struct {
 		ID           int64  `json:"id"`
 		LanguageCode string `json:"language_code"`
+		Username     string `json:"username"`
+		FirstName    string `json:"first_name"`
 	} `json:"from"`
 }
 
 func (u *Update) UnmarshalJSON(data []byte) error {
 	var raw struct {
-		ID                int64    `json:"update_id"`
-		Message           *message `json:"message"`
-		ChannelPost       *message `json:"channel_post"`
-		EditedChannelPost *message `json:"edited_channel_post"`
+		ID                int64          `json:"update_id"`
+		Message           *message       `json:"message"`
+		ChannelPost       *message       `json:"channel_post"`
+		EditedChannelPost *message       `json:"edited_channel_post"`
+		CallbackQuery     *callbackQuery `json:"callback_query"`
 	}
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	u.ID, u.Message, u.ChannelPost, u.EditedChannelPost = raw.ID, raw.Message, raw.ChannelPost, raw.EditedChannelPost
+	u.ID, u.Message, u.ChannelPost, u.EditedChannelPost, u.CallbackQuery = raw.ID, raw.Message, raw.ChannelPost, raw.EditedChannelPost, raw.CallbackQuery
 	return nil
 }
 
@@ -205,7 +219,7 @@ func (c *Client) getUpdates(ctx context.Context, offset int64, timeout int) ([]U
 		Offset         int64    `json:"offset"`
 		Timeout        int      `json:"timeout"`
 		AllowedUpdates []string `json:"allowed_updates"`
-	}{offset, timeout, []string{"message", "channel_post", "edited_channel_post"}}
+	}{offset, timeout, []string{"message", "channel_post", "edited_channel_post", "callback_query"}}
 	var updates []Update
 	if err := c.call(ctx, "getUpdates", payload, &updates); err != nil {
 		return nil, err
@@ -214,15 +228,92 @@ func (c *Client) getUpdates(ctx context.Context, offset int64, timeout int) ([]U
 }
 
 type DirectMessage struct {
-	ChatID, UserID     int64
-	Text, LanguageCode string
+	ChatID, UserID                          int64
+	Text, LanguageCode, Username, FirstName string
 }
 
 func (u Update) DirectMessage() (DirectMessage, bool) {
 	if u.Message == nil || u.Message.Chat.Type != "private" || u.Message.Chat.ID == 0 || u.Message.From.ID == 0 {
 		return DirectMessage{}, false
 	}
-	return DirectMessage{ChatID: u.Message.Chat.ID, UserID: u.Message.From.ID, Text: strings.TrimSpace(u.Message.Text), LanguageCode: u.Message.From.LanguageCode}, true
+	return DirectMessage{ChatID: u.Message.Chat.ID, UserID: u.Message.From.ID, Text: strings.TrimSpace(u.Message.Text), LanguageCode: u.Message.From.LanguageCode, Username: u.Message.From.Username, FirstName: u.Message.From.FirstName}, true
+}
+
+// ButtonPress is a tap on an inline button in a private chat.
+type ButtonPress struct {
+	ID                 string
+	ChatID, MessageID  int64
+	UserID             int64
+	Data, LanguageCode string
+}
+
+func (u Update) ButtonPress() (ButtonPress, bool) {
+	q := u.CallbackQuery
+	if q == nil || q.ID == "" || q.Message == nil || q.Message.Chat.Type != "private" || q.Message.Chat.ID == 0 {
+		return ButtonPress{}, false
+	}
+	return ButtonPress{ID: q.ID, ChatID: q.Message.Chat.ID, MessageID: q.Message.MessageID, UserID: q.From.ID, Data: q.Data, LanguageCode: q.From.LanguageCode}, true
+}
+
+// Button is an inline keyboard button: either a link (URL) or a callback (Data).
+type Button struct {
+	Text string `json:"text"`
+	URL  string `json:"url,omitempty"`
+	Data string `json:"callback_data,omitempty"`
+}
+
+type keyboard struct {
+	Rows [][]Button `json:"inline_keyboard"`
+}
+
+// SendKeyboard sends an HTML message with inline buttons.
+func (c *Client) SendKeyboard(ctx context.Context, chatID int64, text string, rows [][]Button) (int64, error) {
+	if chatID == 0 || strings.TrimSpace(text) == "" || len([]rune(text)) > 4096 {
+		return 0, &APIError{Category: "TELEGRAM_INVALID_MESSAGE"}
+	}
+	var sent struct {
+		MessageID int64 `json:"message_id"`
+	}
+	payload := struct {
+		ChatID         int64     `json:"chat_id"`
+		Text           string    `json:"text"`
+		ParseMode      string    `json:"parse_mode"`
+		DisablePreview bool      `json:"disable_web_page_preview"`
+		Markup         *keyboard `json:"reply_markup,omitempty"`
+	}{ChatID: chatID, Text: text, ParseMode: "HTML", DisablePreview: true}
+	if len(rows) > 0 {
+		payload.Markup = &keyboard{Rows: rows}
+	}
+	if err := c.call(ctx, "sendMessage", payload, &sent); err != nil {
+		return 0, err
+	}
+	return sent.MessageID, nil
+}
+
+// EditKeyboard replaces the text and buttons of a message the bot sent.
+func (c *Client) EditKeyboard(ctx context.Context, chatID, messageID int64, text string, rows [][]Button) error {
+	payload := struct {
+		ChatID         int64     `json:"chat_id"`
+		MessageID      int64     `json:"message_id"`
+		Text           string    `json:"text"`
+		ParseMode      string    `json:"parse_mode"`
+		DisablePreview bool      `json:"disable_web_page_preview"`
+		Markup         *keyboard `json:"reply_markup,omitempty"`
+	}{ChatID: chatID, MessageID: messageID, Text: text, ParseMode: "HTML", DisablePreview: true}
+	if len(rows) > 0 {
+		payload.Markup = &keyboard{Rows: rows}
+	}
+	var ignored json.RawMessage
+	return c.call(ctx, "editMessageText", payload, &ignored)
+}
+
+// AnswerButton stops the button's loading spinner, optionally with a short toast.
+func (c *Client) AnswerButton(ctx context.Context, id, text string) error {
+	var ok bool
+	return c.call(ctx, "answerCallbackQuery", struct {
+		ID   string `json:"callback_query_id"`
+		Text string `json:"text,omitempty"`
+	}{id, text}, &ok)
 }
 
 func (c *Client) SendMessage(ctx context.Context, chatID int64, text string) error {
