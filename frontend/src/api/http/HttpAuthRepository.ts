@@ -20,12 +20,17 @@ export class HttpAuthRepository implements AuthRepository {
       company_name: input.companyName,
       email_verification_token: input.emailVerificationToken,
       website: input.website || undefined,
+      captcha_token: input.captchaToken || undefined,
     });
     return mapAuthSession(data);
   }
 
   async login(input: LoginRequest): Promise<AuthSession> {
-    const { data } = await apiClient.post<AuthSessionDto>("/auth/login", input);
+    const { data } = await apiClient.post<AuthSessionDto>("/auth/login", {
+      email: input.email,
+      password: input.password,
+      captcha_token: input.captchaToken || undefined,
+    });
     return mapAuthSession(data);
   }
 

@@ -66,9 +66,11 @@ export interface RegisterRequest {
   emailVerificationToken: string;
   /** Hidden from people; a bot that fills every field fills this too. */
   website?: string;
+  captchaToken?: string;
 }
 
 export interface LoginRequest {
   email: string;
   password: string;
+  captchaToken?: string;
 }

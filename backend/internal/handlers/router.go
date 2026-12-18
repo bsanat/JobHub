@@ -7,6 +7,7 @@ import (
 	"jobhub-ai/backend/internal/companies"
 	"jobhub-ai/backend/internal/jobs"
 	"jobhub-ai/backend/internal/middleware"
+	"jobhub-ai/backend/internal/turnstile"
 	"log/slog"
 	"net/http"
 )
@@ -20,6 +21,7 @@ func NewRouter(health HealthChecker, logger *slog.Logger, origin string, extras 
 	var adminStore AdminStore
 	var growthDeps *GrowthDeps
 	var limits RateLimiter
+	var captcha *turnstile.Client
 	environment := "development"
 	for _, extra := range extras {
 		if value, ok := extra.(jobs.Reader); ok {
@@ -33,6 +35,9 @@ func NewRouter(health HealthChecker, logger *slog.Logger, origin string, extras 
 		}
 		if value, ok := extra.(*candidates.Service); ok {
 			candidateService = value
+		}
+		if value, ok := extra.(*turnstile.Client); ok && value != nil {
+			captcha = value
 		}
 		if value, ok := extra.(RateLimiter); ok {
 			limits = value
@@ -63,7 +68,7 @@ func NewRouter(health HealthChecker, logger *slog.Logger, origin string, extras 
 		router.GET("/api/v1/jobs/:id", GetJob(jobReader, logger))
 	}
 	if authService != nil {
-		RegisterAuthRoutes(router, authService, logger, origin, environment, limits)
+		RegisterAuthRoutes(router, authService, logger, origin, environment, limits, captcha)
 		router.GET("/api/v1/employer/me", RequireRole(authService, auth.RoleEmployer), func(c *gin.Context) {
 			session := c.MustGet("session").(auth.Session)
 			c.JSON(http.StatusOK, gin.H{"user": session.User, "company": session.Company})

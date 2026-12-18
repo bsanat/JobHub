@@ -1249,3 +1249,4 @@ a.source-tag:hover { border-color: #c4c9d0; color: #1f2329; }
 .detail-company a { display: inline-flex; align-items: center; gap: 0.3rem; color: #1f2329; font-size: 0.88rem; }
 .company-logo .source-tag__mark--telegram { width: 70%; height: 70%; }
 .auth-trap { position: absolute !important; left: -10000px !important; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.auth-captcha { min-height: 65px; display: flex; justify-content: center; }

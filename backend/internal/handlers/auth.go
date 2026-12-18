@@ -9,6 +9,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"jobhub-ai/backend/internal/auth"
+	"jobhub-ai/backend/internal/turnstile"
 )
 
 type authService interface {
@@ -22,6 +23,8 @@ type authHandler struct {
 	secure  bool
 	// Brute force and bot limits: per IP, and per email for password guessing.
 	loginIP, loginEmail, registerIP, oauthIP *limiter
+	// captcha is Cloudflare Turnstile on login and registration; nil when off.
+	captcha *turnstile.Client
 }
 
 type registerRequest struct {
@@ -32,12 +35,14 @@ type registerRequest struct {
 	CompanyName            string `json:"company_name"`
 	EmailVerificationToken string `json:"email_verification_token"`
 	// Website is a field people never see; bots that fill every input do.
-	Website string `json:"website"`
+	Website      string `json:"website"`
+	CaptchaToken string `json:"captcha_token"`
 }
 
 type loginRequest struct {
-	Email    string `json:"email"`
-	Password string `json:"password"`
+	Email        string `json:"email"`
+	Password     string `json:"password"`
+	CaptchaToken string `json:"captcha_token"`
 }
 
 type oauthGoogleRequest struct {
@@ -52,22 +57,48 @@ type sessionResponse struct {
 	OnboardingRequired bool          `json:"onboarding_required"`
 }
 
-func RegisterAuthRoutes(router *gin.Engine, service auth.Service, logger *slog.Logger, origin, environment string, limits RateLimiter) {
+func RegisterAuthRoutes(router *gin.Engine, service auth.Service, logger *slog.Logger, origin, environment string, limits RateLimiter, captcha *turnstile.Client) {
 	h := authHandler{service: service, logger: logger, origin: origin, secure: environment == "production",
 		loginIP:    &limiter{name: "login-ip", n: 30, window: 15 * time.Minute, store: limits, logger: logger},
 		loginEmail: &limiter{name: "login-email", n: 10, window: 15 * time.Minute, store: limits, logger: logger},
 		registerIP: &limiter{name: "register-ip", n: 10, window: time.Hour, store: limits, logger: logger},
 		oauthIP:    &limiter{name: "oauth-ip", n: 30, window: 15 * time.Minute, store: limits, logger: logger},
+		captcha:    captcha,
 	}
 	group := router.Group("/api/v1/auth")
 	group.POST("/register", h.requireTrustedOrigin(), h.register)
 	group.POST("/login", h.requireTrustedOrigin(), h.login)
 	group.POST("/oauth/google", h.requireTrustedOrigin(), h.oauthGoogle)
 	group.GET("/me", h.me)
+	group.GET("/captcha", func(c *gin.Context) {
+		siteKey := ""
+		if h.captcha != nil {
+			siteKey = h.captcha.SiteKey
+		}
+		c.JSON(http.StatusOK, gin.H{"site_key": siteKey})
+	})
 	group.POST("/logout", h.requireTrustedOrigin(), h.requireCSRF(), h.logout)
 	if onboarding, ok := service.(auth.OnboardingService); ok {
 		RegisterOnboardingRoutes(group, h, onboarding)
 	}
+}
+
+// captchaPassed checks the Turnstile token and answers 400 CAPTCHA_FAILED when
+// it is missing or wrong. If Cloudflare cannot be reached the request goes on:
+// the attempt limits still hold, and people can still sign in.
+func (h authHandler) captchaPassed(c *gin.Context, token string) bool {
+	if h.captcha == nil {
+		return true
+	}
+	ok, err := h.captcha.Verify(c.Request.Context(), token, c.ClientIP())
+	if err != nil {
+		h.logger.Error("captcha check failed", "error", err)
+		return true
+	}
+	if !ok {
+		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": gin.H{"code": "CAPTCHA_FAILED", "message": "Confirm you are not a robot"}})
+	}
+	return ok
 }
 
 func (h authHandler) register(c *gin.Context) {
@@ -76,6 +107,9 @@ func (h authHandler) register(c *gin.Context) {
 	}
 	var req registerRequest
 	if !decodeJSON(c, &req) {
+		return
+	}
+	if !h.captchaPassed(c, req.CaptchaToken) {
 		return
 	}
 	if req.Website != "" {
@@ -104,6 +138,9 @@ func (h authHandler) login(c *gin.Context) {
 		return
 	}
 	if email, err := auth.NormalizeEmail(req.Email); err == nil && h.loginEmail.tooMany(c, email) {
+		return
+	}
+	if !h.captchaPassed(c, req.CaptchaToken) {
 		return
 	}
 	session, token, err := h.service.Login(c.Request.Context(), auth.LoginInput{Email: req.Email, Password: req.Password})

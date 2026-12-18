@@ -465,6 +465,7 @@ export const kk = {
       errors: {
         invalidCredentials: "Email немесе құпиясөз қате.",
         tooMany: "Тым көп әрекет. 15 минут күтіп, қайта көріңіз.",
+        captcha: "Робот емес екеніңізді растап, қайта көріңіз.",
         google: "Google арқылы кіру мүмкін болмады. Қайталап көріңіз.",
         googleNotConfigured: "Google арқылы кіру уақытша қолжетімсіз.",
         emailExists: "Бұл email тіркелген.",

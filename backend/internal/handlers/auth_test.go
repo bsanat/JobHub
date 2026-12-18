@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"jobhub-ai/backend/internal/auth"
+	"jobhub-ai/backend/internal/turnstile"
+	"strconv"
 )
 
 type authStub struct {
@@ -228,5 +230,33 @@ func TestAuthRegisterRejectsHoneypot(t *testing.T) {
 	router.ServeHTTP(rec, req)
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("status = %d", rec.Code)
+	}
+}
+
+func TestAuthLoginNeedsCaptchaWhenOn(t *testing.T) {
+	cf := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = r.ParseForm()
+		_, _ = w.Write([]byte(`{"success":` + strconv.FormatBool(r.Form.Get("response") == "solved") + `}`))
+	}))
+	defer cf.Close()
+	router := NewRouter(checker{}, slog.New(slog.NewTextHandler(io.Discard, nil)), "http://localhost:5173", &authStub{err: auth.ErrInvalidCredentials}, "development", turnstile.New("site-key", "secret", cf.URL))
+	login := func(token string) int {
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", strings.NewReader(`{"email":"a@example.com","password":"x","captcha_token":"`+token+`"}`))
+		req.Header.Set("Origin", "http://localhost:5173")
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, req)
+		return rec.Code
+	}
+	if code := login(""); code != http.StatusBadRequest {
+		t.Fatalf("no token: %d", code)
+	}
+	if code := login("solved"); code != http.StatusUnauthorized {
+		t.Fatalf("solved token should reach the password check: %d", code)
+	}
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/auth/captcha", nil))
+	if !strings.Contains(rec.Body.String(), `"site_key":"site-key"`) {
+		t.Fatalf("captcha config = %s", rec.Body.String())
 	}
 }

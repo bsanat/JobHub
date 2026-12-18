@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, BriefcaseBusiness, Eye, EyeOff, UserRound } from "lucide-react";
-import { useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -15,6 +15,7 @@ import { safeReturnTo } from "../lib/returnTo";
 import { googleAuthConfigured, googleRedirectTo, neonAuth, neonAuthConfigured } from "../lib/neonAuth";
 import { authErrorCode, emailCodeSendErrorKey } from "./authUtils";
 import { onboardingDestination, onboardingPath } from "../lib/onboarding";
+import { useCaptcha } from "../components/auth/useCaptcha";
 
 const emailSchema = z.object({ email: z.email() });
 const detailsSchema = z.object({
@@ -35,7 +36,8 @@ export function RegisterPage() {
   const auth = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const trap = useRef<HTMLInputElement>(null);
+  const [trap, setTrap] = useState("");
+  const captcha = useCaptcha();
   const [step, setStep] = useState<Step>("email");
   const [email, setEmail] = useState("");
   const [emailToken, setEmailToken] = useState("");
@@ -136,13 +138,15 @@ export function RegisterPage() {
         role,
         companyName: values.companyName,
         emailVerificationToken: emailToken,
-        website: trap.current?.value,
+        website: trap,
+        captchaToken: captcha.token,
       });
       if (neonAuth) await neonAuth.signOut();
       const destination = onboardingDestination(role === "employer" ? "/employer" : params.get("returnTo"), role);
       navigate(session.onboardingRequired ? onboardingPath(destination) : destination, { replace: true });
     } catch (error) {
       const code = authErrorCode(error);
+      captcha.reset();
       // An expired or rejected email token can only be fixed by verifying the email again.
       if (code === "EMAIL_VERIFICATION_INVALID") go("email");
       setServerError(t(registrationErrorKey(code)));
@@ -250,7 +254,7 @@ export function RegisterPage() {
             <h1 id="register-title">{t("auth.detailsTitle")}</h1>
             <p className="auth-lead">{t(`auth.roles.${role}`)} · {email}</p>
             {/* Bot trap: off screen and out of the tab order, so only bots fill it. */}
-            <input ref={trap} className="auth-trap" type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" defaultValue="" />
+            <input className="auth-trap" type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" value={trap} onChange={(event) => setTrap(event.target.value)} />
             <Input label={t("auth.fullName")} autoComplete="name" error={detailsForm.formState.errors.fullName ? t("auth.validation.fullName") : undefined} {...detailsForm.register("fullName")} />
             {role === "employer" ? <Input label={t("auth.companyName")} autoComplete="organization" error={serverError === t("auth.validation.companyRequired") ? serverError : undefined} {...detailsForm.register("companyName")} /> : null}
             <div className="password-field">
@@ -259,7 +263,8 @@ export function RegisterPage() {
             </div>
             <Input label={t("auth.confirmPassword")} type={showPassword ? "text" : "password"} autoComplete="new-password" error={detailsForm.formState.errors.confirmPassword ? t("auth.validation.passwordMatch") : undefined} {...detailsForm.register("confirmPassword")} />
             {serverError && serverError !== t("auth.validation.companyRequired") ? error : null}
-            <Button type="submit" size="lg" isLoading={detailsForm.formState.isSubmitting}>{t("auth.registerSubmit")}</Button>
+            {captcha.element}
+            <Button type="submit" size="lg" isLoading={detailsForm.formState.isSubmitting} disabled={captcha.enabled && !captcha.token}>{t("auth.registerSubmit")}</Button>
           </form>
         ) : null}
       </section>
@@ -269,6 +274,7 @@ export function RegisterPage() {
 
 function registrationErrorKey(code: string | undefined) {
   if (code === "TOO_MANY_ATTEMPTS") return "auth.errors.tooMany";
+  if (code === "CAPTCHA_FAILED") return "auth.errors.captcha";
   if (code === "EMAIL_ALREADY_EXISTS") return "auth.errors.emailExists";
   if (code === "EMAIL_VERIFICATION_INVALID") return "auth.errors.codeInvalid";
   if (code === "EMAIL_VERIFICATION_UNAVAILABLE") return "auth.errors.emailVerificationUnavailable";

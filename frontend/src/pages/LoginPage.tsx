@@ -13,6 +13,7 @@ import { AuthShell } from "../layouts/AuthShell";
 import { safeReturnTo } from "../lib/returnTo";
 import { googleAuthConfigured, googleRedirectTo, neonAuth } from "../lib/neonAuth";
 import { authErrorCode } from "./authUtils";
+import { useCaptcha } from "../components/auth/useCaptcha";
 import { onboardingDestination, onboardingPath } from "../lib/onboarding";
 
 const schema = z.object({
@@ -29,17 +30,19 @@ export function LoginPage() {
   const [params] = useSearchParams();
   const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState("");
+  const captcha = useCaptcha();
   const { register, handleSubmit, formState } = useForm<LoginValues>({ resolver: zodResolver(schema), defaultValues: { email: "", password: "" } });
 
   const onSubmit = handleSubmit(async (values) => {
     setServerError("");
     try {
-      const session = await auth.login(values);
+      const session = await auth.login({ ...values, captchaToken: captcha.token });
       const destination = onboardingDestination(params.get("returnTo"), session.user.role);
       navigate(session.onboardingRequired ? onboardingPath(destination) : destination, { replace: true });
     } catch (error) {
       const code = authErrorCode(error);
-      setServerError(code === "INVALID_CREDENTIALS" ? t("auth.errors.invalidCredentials") : code === "TOO_MANY_ATTEMPTS" ? t("auth.errors.tooMany") : t("auth.errors.generic"));
+      captcha.reset();
+      setServerError(code === "INVALID_CREDENTIALS" ? t("auth.errors.invalidCredentials") : code === "TOO_MANY_ATTEMPTS" ? t("auth.errors.tooMany") : code === "CAPTCHA_FAILED" ? t("auth.errors.captcha") : t("auth.errors.generic"));
     }
   });
 
@@ -82,7 +85,8 @@ export function LoginPage() {
               <IconButton type="button" label={showPassword ? t("auth.hidePassword") : t("auth.showPassword")} icon={showPassword ? <EyeOff size={18} /> : <Eye size={18} />} variant="quiet" onClick={() => setShowPassword((value) => !value)} />
             </div>
             {serverError ? <p className="auth-error" role="alert">{serverError}</p> : null}
-            <Button type="submit" size="lg" isLoading={formState.isSubmitting}>{t("auth.loginSubmit")}</Button>
+            {captcha.element}
+            <Button type="submit" size="lg" isLoading={formState.isSubmitting} disabled={captcha.enabled && !captcha.token}>{t("auth.loginSubmit")}</Button>
           </form>
           <p className="auth-switch">{t("auth.noAccount")} <Link to={params.has("returnTo") ? `/register?returnTo=${encodeURIComponent(safeReturnTo(params.get("returnTo")))}` : "/register"}>{t("auth.registerLink")}</Link></p>
         </section>

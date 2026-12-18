@@ -15,6 +15,7 @@ import (
 	"jobhub-ai/backend/internal/jobs"
 	"jobhub-ai/backend/internal/ratelimit"
 	"jobhub-ai/backend/internal/services"
+	"jobhub-ai/backend/internal/turnstile"
 	"log/slog"
 	"net/http"
 	"os"
@@ -92,7 +93,7 @@ func run(logger *slog.Logger) error {
 	if limitSalt == "" {
 		limitSalt = "jobhub-rate-limits"
 	}
-	router := handlers.NewRouter(services.NewHealthService(pool), logger, cfg.FrontendOrigin, jobStore, authService, candidateService, companyStore, admin.NewPostgresStore(pool), cfg.Environment, growthDeps, ratelimit.New(pool, limitSalt))
+	router := handlers.NewRouter(services.NewHealthService(pool), logger, cfg.FrontendOrigin, jobStore, authService, candidateService, companyStore, admin.NewPostgresStore(pool), cfg.Environment, growthDeps, ratelimit.New(pool, limitSalt), turnstile.FromEnv())
 	registerAlertsWebhook(router, alertWorker, logger)
 	registerCompanyFollow(router, growthDeps)
 	registerAssistant(router, pool, candidateService, authService, logger, cfg.FrontendOrigin, cfg.Environment == "production")
