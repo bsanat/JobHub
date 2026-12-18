@@ -100,7 +100,7 @@ func astanaHubVacancy(cfg Config, raw string, body []byte) (jobs.ImportedJob, bo
 				officialEmployer = true
 			}
 			if marketplace && employer == "" && n.Data == "a" && astanaHubAnyEmployer.MatchString(nodeAttr(n, "href")) {
-				employer = strings.Join(strings.Fields(nodeText(n)), " ")
+				employer = astanaHubEmployerTitle(n)
 			}
 			if hasClassToken(n, "pills") {
 				inPills = true
@@ -145,4 +145,22 @@ func astanaHubVacancy(cfg Config, raw string, body []byte) (jobs.ImportedJob, bo
 		CompanyNameRaw: company, Title: title, LocationRaw: city, Description: description,
 		DescriptionKind: "full", EmploymentTypeRaw: employment, ExternalPublishedAt: publication,
 	}, true
+}
+
+// astanaHubEmployerTitle is the company name in an employer card: the first
+// text longer than one letter (the card also holds an avatar letter, a short
+// description and an "IT-компания" badge).
+func astanaHubEmployerTitle(n *html.Node) string {
+	if n.Type == html.TextNode {
+		if text := strings.Join(strings.Fields(n.Data), " "); len([]rune(text)) > 1 {
+			return text
+		}
+		return ""
+	}
+	for ch := n.FirstChild; ch != nil; ch = ch.NextSibling {
+		if text := astanaHubEmployerTitle(ch); text != "" {
+			return text
+		}
+	}
+	return ""
 }

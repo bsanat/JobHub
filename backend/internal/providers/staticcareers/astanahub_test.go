@@ -58,7 +58,8 @@ func TestAstanaHubPartialListingNeverDeactivates(t *testing.T) {
 
 func TestAstanaHubMarketplaceKeepsEachEmployer(t *testing.T) {
 	cfg := Config{Source: "kzcompany:astana_hub_market", Company: "Astana Hub", ListingURL: "https://astanahub.com/ru/vacancy/?opened=True"}
-	detail := strings.Replace(astanaHubFixtureDetail("ТОО «Beles AI»", "Опубликовано", "г.Алматы"), "/company/10658/", "/company/777/", 1)
+	detail := strings.Replace(astanaHubFixtureDetail("ТОО «Beles AI»</span><p>Казахстанская IT-компания</p><span>IT-компания", "Опубликовано", "г.Алматы"), "/company/10658/", "/company/777/", 1)
+	detail = strings.Replace(detail, `profile/activity/"><span>`, `profile/activity/"><i>Т</i><span>`, 1)
 	item, ok := astanaHubVacancy(cfg, "https://astanahub.com/ru/vacancy/6348", []byte(detail))
 	if !ok || item.CompanyNameRaw != "ТОО «Beles AI»" || item.LocationRaw != "г.Алматы" {
 		t.Fatalf("unexpected marketplace vacancy: %+v (ok=%v)", item, ok)
