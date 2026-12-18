@@ -44,6 +44,12 @@ WHERE s.enabled
   AND (length(j.description) - length(replace(j.description, 'http', ''))) / 4 < 2
   AND j.title !~ '^(ТОО|TOO|АО|ИП)\M' AND j.title !~ ':' AND j.title !~ '(,| ) ?г\.?$'
   AND length(j.title) >= 4 AND j.title ~ ' |[A-Za-z]{4,}'
+  AND lower(btrim(j.title)) <> lower(btrim(COALESCE(c.name, j.company_name_raw, '')))
+  AND (j.title !~ '^[A-Za-z.&-]+$' OR j.title ~* '(developer|designer|analyst|engineer|manager|tester|intern|recruiter|accountant|marketer|copywriter)')
+  -- Threads readers are students and early-career people: no senior, lead
+  -- or management roles and no posts that ask for 3+ years of experience.
+  AND j.title !~* '(senior|сеньор|lead|лид|head|principal|staff|architect|архитектор|руковод|директор|director|начальник|главн|старш|manager of|cto|cfo|ceo)'
+  AND j.description !~* '(опыт[^.;\n]{0,40}(от|не менее|более|свыше)\s*([3-9]|1[0-9])\s*(-|–|\+)?\s*(\d+\s*)?(лет|год)|([3-9]|1[0-9])\+?\s*(years|лет опыта))'
   AND COALESCE(j.published_at, j.first_seen_at) > now() - $1::interval
   AND NOT EXISTS (
       SELECT 1 FROM jobhub.users creator
@@ -52,7 +58,10 @@ WHERE s.enabled
   )
   AND (tp.job_id IS NULL
        OR (tp.status = 'failed' AND tp.attempts < $2 AND tp.updated_at < now() - interval '10 minutes'))
-ORDER BY s.provider = 'tgweb',
+ORDER BY NOT (j.title ~* '(стаж|intern|junior|джун|младш|начинающ|ассистент|assistant|trainee|выпускник|студент)'
+              OR j.description ~* '(без опыта|опыт не (обязателен|требуется|нужен)|тәжірибесіз|студент|выпускник|стажировк)'),
+         NOT (j.title ~* '(разработ|developer|программист|аналитик|analyst|qa|тестиров|дизайн|design|data|devops|python|java|frontend|backend|fullstack|mobile|ios|android|1c|1с|sql|ml|ai|it|айти|product|продукт|smm|маркетолог|marketing)'),
+         s.provider = 'tgweb',
          EXISTS (
            SELECT 1
            FROM jobhub.threads_publications recent
