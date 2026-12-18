@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"log/slog"
@@ -19,6 +20,10 @@ import (
 type AssistantStore interface {
 	Jobs(ctx context.Context, limit int) ([]assistant.Job, error)
 	Remaining(ctx context.Context, userID string, perUser int, now time.Time) (int, error)
+	SaveHistory(ctx context.Context, userID string, item assistant.HistoryItem) error
+	History(ctx context.Context, userID string) ([]assistant.HistoryItem, error)
+	HistoryItem(ctx context.Context, userID, id string) (assistant.HistoryItem, error)
+	DeleteHistory(ctx context.Context, userID, id string) error
 }
 
 const (
@@ -33,7 +38,75 @@ func RegisterAssistantRoutes(router *gin.Engine, service *assistant.Service, sto
 	write := []gin.HandlerFunc{RequireTrustedOrigin(origin), RequireRole(authService, auth.RoleJobSeeker), RequireCSRF(authService)}
 	router.GET("/api/v1/assistant", append(read, assistantStatus(service, store, logger))...)
 	router.POST("/api/v1/assistant/review", append(write, assistantReview(service, store, people, logger))...)
-	router.POST("/api/v1/assistant/resume", append(write, assistantResume(service, people, logger))...)
+	router.POST("/api/v1/assistant/resume", append(write, assistantResume(service, store, people, logger))...)
+	router.GET("/api/v1/assistant/history", append(read, assistantHistory(store, logger))...)
+	router.GET("/api/v1/assistant/history/:id", append(read, assistantHistoryItem(store, logger))...)
+	router.DELETE("/api/v1/assistant/history/:id", append(write, assistantHistoryDelete(store, logger))...)
+}
+
+// saveHistory keeps the answer for the history list. A failure here is logged
+// and does not cost the person the answer they already paid a request for.
+func saveHistory(ctx context.Context, store AssistantStore, logger *slog.Logger, userID, kind, instruction, title string, score *int, result any) {
+	raw, err := json.Marshal(result)
+	if err == nil {
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancel()
+		err = store.SaveHistory(ctx, userID, assistant.HistoryItem{Kind: kind, Instruction: instruction, Title: historyTitle(title), Score: score, Result: raw})
+	}
+	if err != nil {
+		logger.Error("assistant history save failed", "error", err)
+	}
+}
+
+func historyTitle(text string) string {
+	if r := []rune(strings.TrimSpace(text)); len(r) > 160 {
+		return string(r[:159]) + "…"
+	}
+	return strings.TrimSpace(text)
+}
+
+func assistantHistory(store AssistantStore, logger *slog.Logger) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		items, err := store.History(c.Request.Context(), currentUser(c).ID)
+		if err != nil {
+			logger.Error("assistant history failed", "error", err)
+			c.JSON(http.StatusInternalServerError, gin.H{"error": gin.H{"code": "INTERNAL_ERROR", "message": "History is unavailable"}})
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{"items": items})
+	}
+}
+
+func assistantHistoryItem(store AssistantStore, logger *slog.Logger) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		item, err := store.HistoryItem(c.Request.Context(), currentUser(c).ID, c.Param("id"))
+		if errors.Is(err, assistant.ErrNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": gin.H{"code": "NOT_FOUND", "message": "Resource not found"}})
+			return
+		}
+		if err != nil {
+			logger.Error("assistant history item failed", "error", err)
+			c.JSON(http.StatusInternalServerError, gin.H{"error": gin.H{"code": "INTERNAL_ERROR", "message": "History is unavailable"}})
+			return
+		}
+		c.JSON(http.StatusOK, item)
+	}
+}
+
+func assistantHistoryDelete(store AssistantStore, logger *slog.Logger) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		err := store.DeleteHistory(c.Request.Context(), currentUser(c).ID, c.Param("id"))
+		if errors.Is(err, assistant.ErrNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": gin.H{"code": "NOT_FOUND", "message": "Resource not found"}})
+			return
+		}
+		if err != nil {
+			logger.Error("assistant history delete failed", "error", err)
+			c.JSON(http.StatusInternalServerError, gin.H{"error": gin.H{"code": "INTERNAL_ERROR", "message": "History is unavailable"}})
+			return
+		}
+		c.Status(http.StatusNoContent)
+	}
 }
 
 func assistantStatus(service *assistant.Service, store AssistantStore, logger *slog.Logger) gin.HandlerFunc {
@@ -99,11 +172,12 @@ func assistantReview(service *assistant.Service, store AssistantStore, people *c
 			writeAssistantError(c, logger, err)
 			return
 		}
+		saveHistory(ctx, store, logger, userID, "review", body.Instruction, result.Summary, nil, result)
 		c.JSON(http.StatusOK, result)
 	}
 }
 
-func assistantResume(service *assistant.Service, people *candidates.Service, logger *slog.Logger) gin.HandlerFunc {
+func assistantResume(service *assistant.Service, store AssistantStore, people *candidates.Service, logger *slog.Logger) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		var body assistantRequest
 		if !decodeJSON(c, &body) {
@@ -132,6 +206,7 @@ func assistantResume(service *assistant.Service, people *candidates.Service, log
 			writeAssistantError(c, logger, err)
 			return
 		}
+		saveHistory(ctx, store, logger, userID, "resume", body.Instruction, check.Verdict, &check.Score, check)
 		c.JSON(http.StatusOK, check)
 	}
 }

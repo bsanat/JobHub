@@ -101,7 +101,7 @@ export class HttpCandidateRepository implements CandidateRepository {
   }
 }
 
-function mapProfile(d: Snake): CandidateProfile {
+export function mapProfile(d: Snake): CandidateProfile {
   return {
     userId: String(d.user_id ?? ""),
     fullName: String(d.full_name ?? ""),

@@ -1,4 +1,6 @@
+import type { CandidateProfile } from "../models/candidate";
 import { apiClient } from "../client";
+import { mapProfile } from "./HttpCandidateRepository";
 
 const csrf = (token: string) => ({ headers: { "X-CSRF-Token": token } });
 
@@ -34,7 +36,21 @@ export interface ImprovedResume {
   languages: string[];
   extra: string[];
 }
-export interface ResumeCheck { verdict: string; score: number; parts: ResumePart[]; resume: ImprovedResume; remaining: number }
+/** What the resume says about the profile; only the fields it fills are set. */
+export interface ProfileDraft { fields: CandidateProfile; skipped: number }
+export interface ResumeCheck { verdict: string; score: number; parts: ResumePart[]; resume: ImprovedResume; profile?: ProfileDraft; remaining: number }
+export interface HistoryItem { id: string; kind: "review" | "resume"; instruction: string; title: string; score?: number; createdAt: string }
+export type HistoryResult = { kind: "review"; result: AssistantResult } | { kind: "resume"; result: ResumeCheck };
+
+type RawCheck = Omit<ResumeCheck, "profile"> & { profile?: Record<string, unknown> & { skipped?: number } };
+type RawReview = Omit<AssistantResult, "missingSkills"> & { missing_skills: string[] };
+
+function mapCheck(data: RawCheck): ResumeCheck {
+  const { profile, ...rest } = data;
+  return { ...rest, profile: profile ? { fields: mapProfile(profile), skipped: Number(profile.skipped ?? 0) } : undefined };
+}
+
+const mapReview = (data: RawReview): AssistantResult => ({ ...data, missingSkills: data.missing_skills ?? [] });
 
 export const assistantRepository = {
   async status(): Promise<AssistantStatus> {
@@ -42,16 +58,29 @@ export const assistantRepository = {
     return { configured: data.configured, remaining: data.remaining, dailyLimit: data.daily_limit };
   },
   async review(language: string, instruction: string, token: string): Promise<AssistantResult> {
-    const { data } = await apiClient.post<Omit<AssistantResult, "missingSkills"> & { missing_skills: string[] }>(
+    const { data } = await apiClient.post<RawReview>(
       "/assistant/review",
       { language, instruction },
       // The model reads the whole resume; give it longer than the usual 30 s.
       { ...csrf(token), timeout: 170_000 },
     );
-    return { ...data, missingSkills: data.missing_skills };
+    return mapReview(data);
   },
   async checkResume(language: string, instruction: string, token: string): Promise<ResumeCheck> {
-    const { data } = await apiClient.post<ResumeCheck>("/assistant/resume", { language, instruction }, { ...csrf(token), timeout: 170_000 });
-    return data;
+    const { data } = await apiClient.post<RawCheck>("/assistant/resume", { language, instruction }, { ...csrf(token), timeout: 170_000 });
+    return mapCheck(data);
+  },
+  async history(): Promise<HistoryItem[]> {
+    const { data } = await apiClient.get<{ items: (Omit<HistoryItem, "createdAt" | "score"> & { created_at: string; score?: number | null })[] }>("/assistant/history");
+    return data.items.map(({ created_at, score, ...item }) => ({ ...item, score: score ?? undefined, createdAt: created_at }));
+  },
+  async historyItem(id: string): Promise<HistoryResult> {
+    const { data } = await apiClient.get<{ kind: "review" | "resume"; result: unknown }>(`/assistant/history/${encodeURIComponent(id)}`);
+    return data.kind === "resume"
+      ? { kind: "resume", result: mapCheck(data.result as RawCheck) }
+      : { kind: "review", result: mapReview(data.result as RawReview) };
+  },
+  async deleteHistory(id: string, token: string): Promise<void> {
+    await apiClient.delete(`/assistant/history/${encodeURIComponent(id)}`, csrf(token));
   },
 };

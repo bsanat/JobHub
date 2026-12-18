@@ -1,32 +1,29 @@
 import { useMutation } from "@tanstack/react-query";
 import { Download, FileSearch } from "lucide-react";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { assistantRepository, type ResumeCheck } from "../../api/http/HttpAssistantRepository";
 import type { CandidateProfile } from "../../api/models/candidate";
 import { useAuth } from "../../app/authContext";
 import { Button } from "../ui/Button";
+import { ProfileAutofill } from "./ProfileAutofill";
 
 interface Props {
   profile?: CandidateProfile;
   instruction: string;
   ready: boolean;
   errorKey: (error: unknown) => string;
-  onRemaining: (remaining: number) => void;
+  check?: ResumeCheck;
+  onCheck: (check: ResumeCheck) => void;
 }
 
 /** Marks what to cut (red) and rewrite (yellow) in the uploaded PDF and offers the rewritten resume as a PDF. */
-export function ResumeCheckCard({ profile, instruction, ready, errorKey, onRemaining }: Props) {
+export function ResumeCheckCard({ profile, instruction, ready, errorKey, check, onCheck }: Props) {
   const { t, i18n } = useTranslation();
   const { session } = useAuth();
-  const [check, setCheck] = useState<ResumeCheck>();
   const run = useMutation({
     mutationFn: () => assistantRepository.checkResume(i18n.language.startsWith("kk") ? "kk" : "ru", instruction, session!.csrfToken),
-    onSuccess: (data) => {
-      setCheck(data);
-      onRemaining(data.remaining);
-    },
+    onSuccess: onCheck,
   });
   const hasResume = Boolean(profile?.resume);
 
@@ -40,10 +37,11 @@ export function ResumeCheckCard({ profile, instruction, ready, errorKey, onRemai
 
   const r = check?.resume;
   const contacts = [profile?.city, profile?.phone, session?.user.email].filter(Boolean).join(" · ");
+  const links = [profile?.linkedin, profile?.github, profile?.portfolio, profile?.website].filter(Boolean).map((link) => link!.replace(/^https?:\/\/(www\.)?/, "")).join(" · ");
   const unfilled = r ? /\[[^\]]*\]/.test(JSON.stringify(r)) : false;
 
   return (
-    <section className="assistant-card resume-check">
+    <section className="assistant-card resume-check" id="resume-check">
       <h2>{t("assistant.resumeCheck.title")}</h2>
       <p className="assistant-note">{t("assistant.resumeCheck.description")}</p>
       {hasResume ? (
@@ -81,6 +79,8 @@ export function ResumeCheckCard({ profile, instruction, ready, errorKey, onRemai
             ))}
           </ol>
 
+          {check.profile && profile ? <ProfileAutofill key={JSON.stringify(check.profile)} profile={profile} draft={check.profile} /> : null}
+
           <h3>{t("assistant.resumeCheck.newResume")}</h3>
           <p className="assistant-note">{t(unfilled ? "assistant.resumeCheck.fillHint" : "assistant.resumeCheck.editHint")}</p>
           {/* Editable so the person can fill the [X] placeholders before saving the PDF. */}
@@ -89,6 +89,7 @@ export function ResumeCheckCard({ profile, instruction, ready, errorKey, onRemai
               <h1>{profile?.fullName}</h1>
               {r.headline ? <p className="resume-sheet__headline">{r.headline}</p> : null}
               {contacts ? <p className="resume-sheet__contacts">{contacts}</p> : null}
+              {links ? <p className="resume-sheet__contacts">{links}</p> : null}
             </header>
             {r.summary ? <section><h2>{t("assistant.resumeCheck.summary")}</h2><p>{r.summary}</p></section> : null}
             {r.experience.length ? (

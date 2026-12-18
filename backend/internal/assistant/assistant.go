@@ -21,6 +21,7 @@ var (
 	ErrSiteLimit     = errors.New("site-wide assistant limit reached")
 	ErrRefused       = errors.New("model declined the request")
 	ErrBadAnswer     = errors.New("model returned an unusable answer")
+	ErrNotFound      = errors.New("not found")
 	// ErrBadFile means the model could not read the attached resume PDF.
 	ErrBadFile = errors.New("model could not read the resume file")
 )

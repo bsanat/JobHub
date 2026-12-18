@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -68,7 +69,14 @@ type ResumeCheck struct {
 	Score     int            `json:"score"`
 	Parts     []ResumePart   `json:"parts"`
 	Resume    ImprovedResume `json:"resume"`
+	Profile   ProfileDraft   `json:"profile"`
 	Remaining int            `json:"remaining"`
+}
+
+// resumeAnswer is the model's answer; its profile part is cleaned into ProfileDraft.
+type resumeAnswer struct {
+	ResumeCheck
+	Profile draftAnswer `json:"profile"`
 }
 
 // CheckResume marks the weak and needless parts of the uploaded resume and
@@ -86,7 +94,7 @@ func (s *Service) CheckResume(ctx context.Context, userID string, req ResumeRequ
 	}
 	var check ResumeCheck
 	remaining, err := s.limited(ctx, userID, now, func() error {
-		raw, err := s.Model.Answer(ctx, resumeSystemPrompt, resumeUserPrompt(req), req.ResumePDF, resumeSchema)
+		raw, err := s.Model.Answer(ctx, resumeSystemPrompt+profileDraftPrompt, resumeUserPrompt(req), req.ResumePDF, resumeSchema)
 		if err != nil {
 			return err
 		}
@@ -106,7 +114,7 @@ parts: go through the resume from top to bottom and return its meaningful pieces
 - weak: worth keeping but vague, a list of duties without results, a cliché ("коммуникабельный, стрессоустойчивый"), clumsy, with typos, or out of date. issue says in one sentence what is wrong; fix is the rewritten piece.
 - remove: adds nothing for an employer or works against the person: age, marital status, children, nationality, religion, health, personal ID numbers, "references on request", unrelated hobbies, very old or unrelated jobs, duplicates. issue says why; fix is empty.
 
-resume: the full improved resume, built only from what the resume and the profile actually say, with every weak piece fixed and every remove piece left out. headline is the desired position; summary is 3-5 sentences; experience lists jobs newest first with 2-5 result-oriented bullets each; education, skills, languages and extra (certifications, courses, awards) as found. Never invent employers, dates, degrees, skills, numbers or results. When a figure would make a bullet stronger, leave a placeholder in square brackets, for example "сократил время подготовки отчётов на [X]%". Do not put contact details in the resume.
+resume: the full improved resume, built only from what the resume and the profile actually say, with every weak piece fixed and every remove piece left out. headline is the desired position; summary is 3-5 sentences; experience lists jobs newest first with 2-5 result-oriented bullets each; education, skills, languages and extra (certifications, courses, awards) as found. Never invent employers, dates, degrees, skills, numbers or results. When a figure would make a bullet stronger, leave a placeholder in square brackets, for example "сократил время подготовки отчётов на [X]%". Do not put contact details or web links (GitHub, LinkedIn, portfolio, sites) in the resume: the page adds them in the header.
 
 verdict: two or three sentences on how the resume reads now and what changes most. score: 0-100, how ready the original resume is to send.
 
@@ -148,6 +156,7 @@ var resumeSchema = map[string]any{
 			"required":             []string{"section", "text", "status", "issue", "fix"},
 			"additionalProperties": false,
 		}},
+		"profile": profileSchema,
 		"resume": map[string]any{
 			"type": "object",
 			"properties": map[string]any{
@@ -182,18 +191,26 @@ var resumeSchema = map[string]any{
 			"additionalProperties": false,
 		},
 	},
-	"required":             []string{"verdict", "score", "parts", "resume"},
+	"required":             []string{"verdict", "score", "parts", "resume", "profile"},
 	"additionalProperties": false,
 }
+
+// isLink is true for a line that is only a web link, which belongs in the header.
+func isLink(s string) bool {
+	return webLink.MatchString(s)
+}
+
+var webLink = regexp.MustCompile(`(?i)(https?://|www\.|github\.com|linkedin\.com|behance\.net)`)
 
 // contactLine finds an email address or a phone number (10+ digits).
 var contactLine = regexp.MustCompile(`@[\w-]+\.\w|(?:\+?\d[\s()-]*){10,}`)
 
 func parseResumeCheck(raw string) (ResumeCheck, error) {
-	var in ResumeCheck
-	if err := json.Unmarshal([]byte(raw), &in); err != nil {
+	var answer resumeAnswer
+	if err := json.Unmarshal([]byte(raw), &answer); err != nil {
 		return ResumeCheck{}, fmt.Errorf("%w: %v", ErrBadAnswer, err)
 	}
+	in := answer.ResumeCheck
 	out := ResumeCheck{Verdict: clip(in.Verdict, 800), Score: min(max(in.Score, 0), 100)}
 	if out.Verdict == "" {
 		return ResumeCheck{}, fmt.Errorf("%w: empty verdict", ErrBadAnswer)
@@ -226,7 +243,7 @@ func parseResumeCheck(raw string) (ResumeCheck, error) {
 		Summary:   clip(r.Summary, 1500),
 		Skills:    clipList(r.Skills, 30, 60),
 		Languages: clipList(r.Languages, 10, 80),
-		Extra:     clipList(r.Extra, 15, 200),
+		Extra:     clipList(slices.DeleteFunc(r.Extra, isLink), 15, 200),
 	}
 	for _, j := range r.Experience {
 		if len(out.Resume.Experience) >= 12 {
@@ -249,5 +266,6 @@ func parseResumeCheck(raw string) (ResumeCheck, error) {
 	if out.Resume.Summary == "" && len(out.Resume.Experience) == 0 {
 		return ResumeCheck{}, fmt.Errorf("%w: empty resume", ErrBadAnswer)
 	}
+	out.Profile = cleanDraft(answer.Profile, out.Resume.Summary, time.Now())
 	return out, nil
 }

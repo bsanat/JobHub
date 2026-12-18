@@ -4,11 +4,12 @@ import { Check, ExternalLink, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { assistantRepository, type AssistantResult, type AssistantSuggestion } from "../api/http/HttpAssistantRepository";
+import { assistantRepository, type AssistantResult, type AssistantSuggestion, type HistoryResult, type ResumeCheck } from "../api/http/HttpAssistantRepository";
 import type { CandidateProfile, CandidateProfileInput } from "../api/models/candidate";
 import { repositories } from "../api/repositories";
 import { useAuth } from "../app/authContext";
 import { CandidateWorkspaceLayout } from "../components/candidate/CandidateWorkspaceLayout";
+import { AssistantHistory } from "../components/candidate/AssistantHistory";
 import { ResumeCheckCard } from "../components/candidate/ResumeCheckCard";
 import { Button } from "../components/ui/Button";
 import { ErrorState, Skeleton } from "../components/ui/Feedback";
@@ -69,6 +70,7 @@ export function AssistantPage() {
   const toast = useToast();
   const [instruction, setInstruction] = useState("");
   const [result, setResult] = useState<AssistantResult>();
+  const [check, setCheck] = useState<ResumeCheck>();
   const [applied, setApplied] = useState<number[]>([]);
   const [drafts, setDrafts] = useState<Record<number, string>>({});
   const status = useQuery({ queryKey: ["assistant-status"], queryFn: () => assistantRepository.status() });
@@ -76,12 +78,22 @@ export function AssistantPage() {
   const review = useMutation({
     mutationFn: () => assistantRepository.review(i18n.language.startsWith("kk") ? "kk" : "ru", instruction, session!.csrfToken),
     onSuccess: (data) => {
-      setResult(data);
-      setApplied([]);
-      setDrafts({});
+      showReview(data);
       client.setQueryData(["assistant-status"], { ...status.data, remaining: data.remaining });
+      void client.invalidateQueries({ queryKey: ["assistant-history"] });
     },
   });
+  function showReview(data: AssistantResult) {
+    setResult(data);
+    setApplied([]);
+    setDrafts({});
+  }
+  function openHistory(item: HistoryResult) {
+    if (item.kind === "review") showReview(item.result);
+    else setCheck(item.result);
+    // Wait for the opened answer to render, then bring it into view.
+    requestAnimationFrame(() => document.getElementById(item.kind === "review" ? "assistant-review" : "resume-check")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }
   const apply = useMutation({
     mutationFn: async (index: number) => {
       const fresh = await repositories.candidate.getProfile();
@@ -141,12 +153,17 @@ export function AssistantPage() {
           instruction={instruction}
           ready={Boolean(ready)}
           errorKey={errorKey}
-          onRemaining={(left) => client.setQueryData(["assistant-status"], { ...status.data, remaining: left })}
+          check={check}
+          onCheck={(data) => {
+            setCheck(data);
+            client.setQueryData(["assistant-status"], { ...status.data, remaining: data.remaining });
+            void client.invalidateQueries({ queryKey: ["assistant-history"] });
+          }}
         />
       ) : null}
 
       {result ? (
-        <div className="assistant-result">
+        <div className="assistant-result" id="assistant-review">
           <section className="assistant-card">
             <h2>{t("assistant.summary")}</h2>
             <p>{result.summary}</p>
@@ -242,6 +259,7 @@ export function AssistantPage() {
           </section>
         </div>
       ) : null}
+      {status.data?.configured ? <AssistantHistory onOpen={openHistory} /> : null}
     </CandidateWorkspaceLayout>
   );
 }

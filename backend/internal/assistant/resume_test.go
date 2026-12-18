@@ -23,7 +23,7 @@ const goodResumeAnswer = `{
  "resume": {"headline": "Аналитик данных", "summary": "Аналитик с опытом.",
   "experience": [{"position": "Аналитик", "company": "ТОО Ромашка", "period": "2022 — н.в.", "bullets": ["Сократил время на [X]%"]}, {"position": "", "company": "", "period": "", "bullets": []}],
   "education": [{"institution": "КазНУ", "degree": "Бакалавр", "period": "2018"}],
-  "skills": ["SQL"], "languages": ["Русский"], "extra": []}
+  "skills": ["SQL"], "languages": ["Русский"], "extra": ["GitHub: github.com/asan", "Курс Power BI, Coursera"]}
 }`
 
 func TestParseResumeCheckKeepsValidParts(t *testing.T) {
@@ -33,6 +33,9 @@ func TestParseResumeCheckKeepsValidParts(t *testing.T) {
 	}
 	if got.Score != 100 || len(got.Parts) != 3 || len(got.Resume.Experience) != 1 {
 		t.Fatalf("score=%d parts=%d jobs=%d", got.Score, len(got.Parts), len(got.Resume.Experience))
+	}
+	if len(got.Resume.Extra) != 1 || got.Resume.Extra[0] != "Курс Power BI, Coursera" {
+		t.Fatalf("extra = %v", got.Resume.Extra)
 	}
 	if got.Parts[0].Section == "Контакты" {
 		t.Fatalf("contact line kept: %+v", got.Parts[0])

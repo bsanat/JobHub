@@ -2,6 +2,7 @@ package assistant
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"time"
 
@@ -89,4 +90,72 @@ func (p *PGStore) Jobs(ctx context.Context, limit int) ([]Job, error) {
 		out = append(out, j)
 	}
 	return out, rows.Err()
+}
+
+// HistoryItem is one past answer in the list; Result is filled only when one is opened.
+type HistoryItem struct {
+	ID          string          `json:"id"`
+	Kind        string          `json:"kind"`
+	Instruction string          `json:"instruction"`
+	Title       string          `json:"title"`
+	Score       *int            `json:"score,omitempty"`
+	CreatedAt   time.Time       `json:"created_at"`
+	Result      json.RawMessage `json:"result,omitempty"`
+}
+
+const historyKeep = 30
+
+// SaveHistory stores an answer and drops the person's oldest ones past historyKeep.
+func (p *PGStore) SaveHistory(ctx context.Context, userID string, item HistoryItem) error {
+	tx, err := p.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if _, err := tx.Exec(ctx, `INSERT INTO jobhub.assistant_history (user_id, kind, instruction, title, score, result) VALUES ($1, $2, $3, $4, $5, $6)`,
+		userID, item.Kind, item.Instruction, item.Title, item.Score, item.Result); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM jobhub.assistant_history WHERE user_id = $1 AND id NOT IN (
+		SELECT id FROM jobhub.assistant_history WHERE user_id = $1 ORDER BY created_at DESC LIMIT $2)`, userID, historyKeep); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+func (p *PGStore) History(ctx context.Context, userID string) ([]HistoryItem, error) {
+	rows, err := p.pool.Query(ctx, `SELECT id::text, kind, instruction, title, score, created_at FROM jobhub.assistant_history
+		WHERE user_id = $1 ORDER BY created_at DESC LIMIT $2`, userID, historyKeep)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []HistoryItem{}
+	for rows.Next() {
+		var h HistoryItem
+		if err := rows.Scan(&h.ID, &h.Kind, &h.Instruction, &h.Title, &h.Score, &h.CreatedAt); err != nil {
+			return nil, err
+		}
+		out = append(out, h)
+	}
+	return out, rows.Err()
+}
+
+// HistoryItem returns one of the person's own answers; ErrNotFound for anyone else's.
+func (p *PGStore) HistoryItem(ctx context.Context, userID, id string) (HistoryItem, error) {
+	var h HistoryItem
+	err := p.pool.QueryRow(ctx, `SELECT id::text, kind, instruction, title, score, created_at, result FROM jobhub.assistant_history
+		WHERE user_id = $1 AND id::text = $2`, userID, id).Scan(&h.ID, &h.Kind, &h.Instruction, &h.Title, &h.Score, &h.CreatedAt, &h.Result)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return h, ErrNotFound
+	}
+	return h, err
+}
+
+func (p *PGStore) DeleteHistory(ctx context.Context, userID, id string) error {
+	tag, err := p.pool.Exec(ctx, `DELETE FROM jobhub.assistant_history WHERE user_id = $1 AND id::text = $2`, userID, id)
+	if err == nil && tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return err
 }
