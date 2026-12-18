@@ -58,8 +58,8 @@ WHERE s.enabled
   )
   AND (tp.job_id IS NULL
        OR (tp.status = 'failed' AND tp.attempts < $2 AND tp.updated_at < now() - interval '10 minutes'))
-ORDER BY NOT (j.title ~* '(стаж|intern|junior|джун|младш|начинающ|ассистент|assistant|trainee|выпускник|студент)'
-              OR j.description ~* '(без опыта|опыт не (обязателен|требуется|нужен)|тәжірибесіз|студент|выпускник|стажировк)'),
+ORDER BY NOT (j.title !~* 'middle' AND j.title ~* '(стаж|intern|junior|джун|младш|начинающ|ассистент|assistant|trainee|выпускник|студент)'
+              OR j.description ~* '(без опыта|опыт не (обязателен|требуется|нужен)|тәжірибесіз)'),
          NOT (j.title ~* '(разработ|developer|программист|аналитик|analyst|qa|тестиров|дизайн|design|data|devops|python|java|frontend|backend|fullstack|mobile|ios|android|1c|1с|sql|ml|ai|it|айти|product|продукт|smm|маркетолог|marketing)'),
          s.provider = 'tgweb',
          EXISTS (
