@@ -127,6 +127,7 @@ func (s *Service) Review(ctx context.Context, userID string, req Request) (Resul
 }
 
 func (s *Service) review(ctx context.Context, req Request) (Result, error) {
+	req.Jobs = rankJobs(req.Profile, req.Jobs, PromptJobs)
 	raw, err := s.Model.Answer(ctx, systemPrompt, userPrompt(req), req.ResumePDF)
 	if errors.Is(err, ErrBadFile) && len(req.ResumePDF) > 0 {
 		// A broken PDF should not cost the user the whole review.
@@ -141,7 +142,7 @@ func (s *Service) review(ctx context.Context, req Request) (Result, error) {
 
 const systemPrompt = `You are the resume assistant of JobHub, a job site for Kazakhstan. A job seeker asks you to look at their profile and resume, find the vacancies from the given list that suit them, and help them improve the profile.
 
-Write every text field in the language named in the request: Russian (ru) or Kazakh (kk). Be concrete and honest: refer to what is actually in the profile and resume, never invent employers, dates, degrees, numbers or skills the person does not show. If a fact is missing, say what to add instead of making it up.
+Write every text field in the language named in the request: Russian (ru) or Kazakh (kk). Be concrete and honest: refer to what is actually in the profile and resume, never invent employers, dates, degrees, numbers or skills the person does not show. If a fact is missing, say what to add instead of making it up. This covers results too: never write percentages, amounts, counts or time savings the person did not give. When a figure would make an achievement stronger, leave a placeholder in square brackets, for example "сократил время подготовки отчётов на [X]%", and say in the reason that the person should put in the real figure.
 
 Matches: choose up to 5 vacancies from the list, best first, only ones that genuinely fit the person's experience, skills and preferences. Refer to a vacancy by its number in the list. The reason is one or two sentences on why it fits and what to stress when applying. Return no matches rather than weak ones.
 

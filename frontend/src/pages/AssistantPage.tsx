@@ -67,6 +67,7 @@ export function AssistantPage() {
   const [instruction, setInstruction] = useState("");
   const [result, setResult] = useState<AssistantResult>();
   const [applied, setApplied] = useState<number[]>([]);
+  const [drafts, setDrafts] = useState<Record<number, string>>({});
   const status = useQuery({ queryKey: ["assistant-status"], queryFn: () => assistantRepository.status() });
   const profile = useQuery({ queryKey: ["candidate-profile"], queryFn: () => repositories.candidate.getProfile() });
   const review = useMutation({
@@ -74,13 +75,15 @@ export function AssistantPage() {
     onSuccess: (data) => {
       setResult(data);
       setApplied([]);
+      setDrafts({});
       client.setQueryData(["assistant-status"], { ...status.data, remaining: data.remaining });
     },
   });
   const apply = useMutation({
     mutationFn: async (index: number) => {
       const fresh = await repositories.candidate.getProfile();
-      return repositories.candidate.updateProfile(applySuggestion(fresh, result!.suggestions[index]), session!.csrfToken);
+      const suggestion = result!.suggestions[index];
+      return repositories.candidate.updateProfile(applySuggestion(fresh, { ...suggestion, value: (drafts[index] ?? suggestion.value).trim() }), session!.csrfToken);
     },
     onSuccess: (updated, index) => {
       client.setQueryData(["candidate-profile"], updated);
@@ -175,6 +178,9 @@ export function AssistantPage() {
                   const before = currentValue(profile.data!, s);
                   const done = applied.includes(index);
                   const job = profile.data!.workExperience[s.experience];
+                  const value = drafts[index] ?? s.value;
+                  // The model leaves [X] where only the person knows the real figure.
+                  const unfilled = /\[[^\]]*\]/.test(value);
                   return (
                     <li key={`${s.field}-${index}`}>
                       <div className="assistant-suggestion__head">
@@ -188,15 +194,26 @@ export function AssistantPage() {
                           <p>{before}</p>
                         </div>
                       ) : null}
-                      <div className="assistant-diff assistant-diff--after">
-                        <span>{t("assistant.after")}</span>
-                        <p>{s.value}</p>
-                      </div>
+                      {done ? (
+                        <div className="assistant-diff assistant-diff--after">
+                          <span>{t("assistant.after")}</span>
+                          <p>{value}</p>
+                        </div>
+                      ) : (
+                        <Textarea
+                          label={t("assistant.after")}
+                          hint={unfilled ? t("assistant.fillPlaceholder") : t("assistant.editHint")}
+                          value={value}
+                          rows={s.field === "about" || s.field.startsWith("experience_") ? 5 : 1}
+                          maxLength={3000}
+                          onChange={(event) => setDrafts((list) => ({ ...list, [index]: event.target.value }))}
+                        />
+                      )}
                       <Button
                         size="sm"
                         variant={done ? "success" : "primary"}
                         leadingIcon={done ? <Check size={16} /> : undefined}
-                        disabled={done || apply.isPending}
+                        disabled={done || apply.isPending || unfilled || !value.trim()}
                         isLoading={apply.isPending && apply.variables === index}
                         onClick={() => apply.mutate(index)}
                       >

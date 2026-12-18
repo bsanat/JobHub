@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 )
 
 func TestGeminiSendsSchemaAndPDF(t *testing.T) {
@@ -61,6 +62,17 @@ func TestGeminiErrors(t *testing.T) {
 	}
 }
 
+func TestGeminiSendsLowThinkingLevel(t *testing.T) {
+	cfg := NewGemini("k", "").generationConfig()
+	thinking, ok := cfg["thinkingConfig"].(map[string]any)
+	if !ok || thinking["thinkingLevel"] != "low" {
+		t.Fatalf("generationConfig = %v", cfg)
+	}
+	if NewGemini("k", "").Model != "gemini-flash-lite-latest" {
+		t.Fatalf("default model changed")
+	}
+}
+
 func TestGeminiFallsBackWhenOverloaded(t *testing.T) {
 	var paths []string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -75,11 +87,13 @@ func TestGeminiFallsBackWhenOverloaded(t *testing.T) {
 	defer server.Close()
 	g := NewGemini("k", "main")
 	g.Fallbacks = []string{"spare"}
+	g.RetryDelay = time.Millisecond
 	g.URL = server.URL + "/"
 	if text, err := g.Answer(context.Background(), "s", "u", nil); err != nil || text != "ok" {
 		t.Fatalf("text = %q, err = %v", text, err)
 	}
-	if len(paths) != 2 || paths[1] != "/spare:generateContent" {
+	// The busy first model is retried once, then the spare one answers.
+	if len(paths) != 3 || paths[1] != "/main:generateContent" || paths[2] != "/spare:generateContent" {
 		t.Fatalf("paths = %v", paths)
 	}
 }

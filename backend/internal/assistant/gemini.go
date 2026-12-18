@@ -15,9 +15,9 @@ import (
 
 // DefaultGeminiModel follows Google's newest Flash model. When Google answers
 // that it is overloaded, the request goes to the fallback models in turn.
-const DefaultGeminiModel = "gemini-flash-latest"
+const DefaultGeminiModel = "gemini-flash-lite-latest"
 
-var geminiFallbacks = []string{"gemini-3.5-flash", "gemini-flash-lite-latest"}
+var geminiFallbacks = []string{"gemini-3.5-flash", "gemini-flash-latest"}
 
 // errOverloaded marks a temporary refusal worth retrying on another model.
 var errOverloaded = errors.New("gemini model is overloaded")
@@ -31,22 +31,43 @@ type Gemini struct {
 	Model string
 	// Fallbacks are tried in order when Model is overloaded.
 	Fallbacks []string
-	Client    *http.Client
-	URL       string // tests point it at a fake server
+	// ThinkingLevel limits how long the model reasons before answering
+	// ("minimal", "low", "medium", "high"); empty leaves the model default.
+	ThinkingLevel string
+	// RetryDelay is the pause before retrying a busy first model; negative
+	// turns the retry off.
+	RetryDelay time.Duration
+	Client     *http.Client
+	URL        string // tests point it at a fake server
 }
 
 func NewGemini(key, model string) *Gemini {
 	if model == "" {
 		model = DefaultGeminiModel
 	}
-	return &Gemini{Key: key, Model: model, Fallbacks: geminiFallbacks, Client: &http.Client{Timeout: 140 * time.Second}, URL: geminiURL}
+	return &Gemini{Key: key, Model: model, Fallbacks: geminiFallbacks, Client: &http.Client{Timeout: 140 * time.Second}, URL: geminiURL, ThinkingLevel: "low"}
 }
 
 func (g *Gemini) Answer(ctx context.Context, system, user string, resumePDF []byte) (string, error) {
 	var err error
-	for _, model := range append([]string{g.Model}, g.Fallbacks...) {
+	models := append([]string{g.Model}, g.Fallbacks...)
+	for i, model := range models {
 		var text string
 		text, err = g.answer(ctx, model, system, user, resumePDF)
+		if errors.Is(err, errOverloaded) && i == 0 && g.RetryDelay >= 0 {
+			// Busy spells on the fast model are short; one retry usually beats
+			// falling back to a slower model.
+			delay := g.RetryDelay
+			if delay == 0 {
+				delay = 2 * time.Second
+			}
+			select {
+			case <-ctx.Done():
+				return "", ctx.Err()
+			case <-time.After(delay):
+			}
+			text, err = g.answer(ctx, model, system, user, resumePDF)
+		}
 		if !errors.Is(err, errOverloaded) {
 			return text, err
 		}
@@ -78,11 +99,7 @@ func (g *Gemini) answer(ctx context.Context, model, system, user string, resumeP
 	body, err := json.Marshal(map[string]any{
 		"system_instruction": geminiContent{Parts: []geminiPart{{Text: system}}},
 		"contents":           []geminiContent{{Role: "user", Parts: parts}},
-		"generationConfig": map[string]any{
-			"responseMimeType":   "application/json",
-			"responseJsonSchema": answerSchema,
-			"maxOutputTokens":    16000,
-		},
+		"generationConfig":   g.generationConfig(),
 	})
 	if err != nil {
 		return "", err
@@ -149,4 +166,16 @@ func (g *Gemini) answer(ctx context.Context, model, system, user string, resumeP
 		return "", fmt.Errorf("%w: empty answer (%s)", ErrBadAnswer, c.FinishReason)
 	}
 	return text.String(), nil
+}
+
+func (g *Gemini) generationConfig() map[string]any {
+	cfg := map[string]any{
+		"responseMimeType":   "application/json",
+		"responseJsonSchema": answerSchema,
+		"maxOutputTokens":    16000,
+	}
+	if g.ThinkingLevel != "" {
+		cfg["thinkingConfig"] = map[string]any{"thinkingLevel": g.ThinkingLevel}
+	}
+	return cfg
 }

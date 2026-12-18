@@ -22,7 +22,7 @@ type AssistantStore interface {
 }
 
 const (
-	assistantJobPool       = 150
+	assistantJobPool       = 400
 	assistantMaxResume     = 5 << 20
 	assistantMaxInstrRunes = 500
 	assistantTimeout       = 150 * time.Second
