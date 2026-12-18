@@ -78,7 +78,7 @@ export function AccountPage() {
       >
         <h2 id="account-session-title">{t("auth.sessionTitle")}</h2>
         <Button
-          variant="secondary"
+          variant="danger"
           leadingIcon={<LogOut size={17} />}
           isLoading={logoutPending}
           onClick={() => void logout()}

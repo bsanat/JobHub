@@ -1,3 +1,4 @@
+import { formatDate } from "../../lib/formatDate";
 import {
   ArrowRight,
   ExternalLink,
@@ -239,12 +240,4 @@ export function EmployerJobTable({
   );
 }
 
-function formatDate(value: number, language: string) {
-  return value
-    ? new Intl.DateTimeFormat(language, {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      }).format(value)
-    : "—";
-}
+

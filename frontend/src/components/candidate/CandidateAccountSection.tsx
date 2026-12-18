@@ -32,7 +32,7 @@ export function CandidateAccountSection() {
 
   return (
     <section id="account" className="candidate-account-actions" aria-label={t("auth.accountSummary")}>
-      <Button variant="secondary" leadingIcon={<LogOut size={17} />} isLoading={logoutPending} onClick={() => void logout()}>
+      <Button variant="danger" leadingIcon={<LogOut size={17} />} isLoading={logoutPending} onClick={() => void logout()}>
         {t("auth.logout")}
       </Button>
       {logoutError ? <p className="auth-error account-logout-error" role="alert">{logoutError}</p> : null}

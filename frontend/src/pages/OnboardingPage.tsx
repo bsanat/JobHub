@@ -107,7 +107,7 @@ export function OnboardingPage() {
                 {t("common.retry")}
               </Button>
               <Button
-                variant="quiet"
+                variant="danger"
                 leadingIcon={<LogOut size={18} />}
                 onClick={() =>
                   void logout().then(() =>

@@ -95,9 +95,9 @@ export function AdminPage() {
                     </div>
                     <Badge tone={statusTone[job.moderationStatus]}>{t(`admin.filters.${job.moderationStatus}`)}</Badge>
                     <div className="admin-row__actions">
-                      {job.moderationStatus !== "approved" ? <Button size="sm" isLoading={busy(job.id)} onClick={() => change.mutate({ kind: "job", id: job.id, status: "approved" })}><CheckCircle2 size={16} />{t("admin.approve")}</Button> : null}
+                      {job.moderationStatus !== "approved" ? <Button size="sm" variant="success" isLoading={busy(job.id)} onClick={() => change.mutate({ kind: "job", id: job.id, status: "approved" })}><CheckCircle2 size={16} />{t("admin.approve")}</Button> : null}
                       {job.moderationStatus !== "rejected" ? <Button size="sm" variant="danger" disabled={busy(job.id)} onClick={() => change.mutate({ kind: "job", id: job.id, status: "rejected" })}><XCircle size={16} />{t("admin.reject")}</Button> : null}
-                      {job.moderationStatus !== "pending" ? <Button size="sm" variant="quiet" disabled={busy(job.id)} onClick={() => change.mutate({ kind: "job", id: job.id, status: "pending" })}><Clock3 size={16} />{t("admin.toPending")}</Button> : null}
+                      {job.moderationStatus !== "pending" ? <Button size="sm" variant="warning" disabled={busy(job.id)} onClick={() => change.mutate({ kind: "job", id: job.id, status: "pending" })}><Clock3 size={16} />{t("admin.toPending")}</Button> : null}
                       {job.moderationStatus === "approved" ? <PromoteButtons jobId={job.id} /> : null}
                     </div>
                   </li>
@@ -125,7 +125,7 @@ export function AdminPage() {
                     <Badge tone={statusTone[company.status]}>{t(`admin.companyStatus.${company.status}`)}</Badge>
                     <div className="admin-row__actions">
                       {company.status === "suspended"
-                        ? <Button size="sm" isLoading={busy(company.id)} onClick={() => change.mutate({ kind: "company", id: company.id, status: "active" })}>{t("admin.restore")}</Button>
+                        ? <Button size="sm" variant="success" isLoading={busy(company.id)} onClick={() => change.mutate({ kind: "company", id: company.id, status: "active" })}>{t("admin.restore")}</Button>
                         : <Button size="sm" variant="danger" disabled={busy(company.id)} onClick={() => change.mutate({ kind: "company", id: company.id, status: "suspended" })}>{t("admin.suspend")}</Button>}
                     </div>
                   </li>

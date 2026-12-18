@@ -1,3 +1,4 @@
+import { formatDate } from "../lib/formatDate";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, RefreshCw, UserRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -140,7 +141,7 @@ export function EmployerApplicantsPage() {
                     >
                       {app.jobTitle || t("employerApplicants.vacancy")}
                     </Link>
-                    <small>{formatDate(app.createdAt, i18n.language)}</small>
+                    <small>{formatDateTime(app.createdAt, i18n.language)}</small>
                   </div>
                 </div>
                 <div className="applicant-row__message">
@@ -200,11 +201,8 @@ export function EmployerApplicantsPage() {
     </EmployerWorkspaceLayout>
   );
 }
-function formatDate(value: string, language: string) {
-  return new Intl.DateTimeFormat(language, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(value));
+function formatDateTime(value: string, language: string) {
+  return formatDate(value, language, { time: true });
 }
 
 function nextStatuses(current: ApplicationStatus) {

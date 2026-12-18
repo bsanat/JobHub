@@ -1,3 +1,4 @@
+import { formatDate } from "../lib/formatDate";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { ArrowLeft, BriefcaseBusiness, ExternalLink, Globe2, MapPin, Star, UserCheck, UserPlus } from "lucide-react";
@@ -77,7 +78,7 @@ export function CompanyProfilePage() {
             {companyJobs.length > 0 ? <div className="company-vacancy-list">{companyJobs.map((job) => <Link key={job.id} to={`/jobs/${job.id}`}>
               <span className="company-vacancy-list__identity"><strong>{job.title}</strong><small>{[job.location, job.employmentType ? t(`employer.employmentTypes.${job.employmentType}`, { defaultValue: job.employmentType }) : ""].filter(Boolean).join(" · ")}</small></span>
               <span className={job.source === "external" ? "company-vacancy-list__source source-cue source-cue--external" : "company-vacancy-list__source source-cue"}>{job.sourceName}</span>
-              <span className="company-vacancy-list__date">{job.publishedAt ? new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium" }).format(new Date(job.publishedAt)) : ""}</span>
+              <span className="company-vacancy-list__date">{job.publishedAt ? formatDate(job.publishedAt, i18n.language) : ""}</span>
             </Link>)}</div> : null}
             {vacancies.hasNextPage ? <div className="company-vacancy-list__more"><Button variant="secondary" isLoading={vacancies.isFetchingNextPage} onClick={() => void vacancies.fetchNextPage()}>{t("companies.loadMoreJobs")}</Button></div> : null}
             </section>

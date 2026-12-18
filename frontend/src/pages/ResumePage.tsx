@@ -1,3 +1,4 @@
+import { formatDate } from "../lib/formatDate";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, FileText, Trash2, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -167,7 +168,7 @@ export function ResumePage() {
                       </Button>
                       <Button
                         type="button"
-                        variant="quiet"
+                        variant="danger"
                         size="sm"
                         leadingIcon={<Trash2 size={15} />}
                         isLoading={remove.isPending}
@@ -213,8 +214,4 @@ export function ResumePage() {
 function formatBytes(value: number) {
   return `${(value / 1024 / 1024).toFixed(1)} MB`;
 }
-function formatDate(value: string, language: string) {
-  return new Intl.DateTimeFormat(language, { dateStyle: "medium" }).format(
-    new Date(value),
-  );
-}
+

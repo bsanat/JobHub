@@ -1,3 +1,4 @@
+import { formatDate } from "../lib/formatDate";
 import { ExternalApplies } from "../components/growth/ExternalApplies";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BriefcaseBusiness, CalendarDays, ChevronRight, X } from "lucide-react";
@@ -199,11 +200,7 @@ export function ApplicationsPage() {
     </CandidateJobsLayout>
   );
 }
-function formatDate(value: string, language: string) {
-  return new Intl.DateTimeFormat(language, { dateStyle: "medium" }).format(
-    new Date(value),
-  );
-}
+
 const applicationStatuses: ApplicationStatus[] = [
   "sent",
   "viewed",

@@ -1,3 +1,4 @@
+import { formatDate } from "../lib/formatDate";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -689,10 +690,7 @@ function ProfileView({
   const locale = i18n.resolvedLanguage ?? i18n.language;
   const city = cityName(profile.cityId, locale) || profile.city;
   const birthDate = profile.birthDate
-    ? new Intl.DateTimeFormat(dateLocale, {
-        dateStyle: "long",
-        timeZone: "UTC",
-      }).format(new Date(`${profile.birthDate}T00:00:00Z`))
+    ? formatDate(`${profile.birthDate}T00:00:00Z`, dateLocale, { utc: true })
     : profile.birthYear
       ? t("profile.legacyBirthYearValue", { year: profile.birthYear })
       : "";
