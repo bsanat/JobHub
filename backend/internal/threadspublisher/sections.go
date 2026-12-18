@@ -142,35 +142,41 @@ func cutTail(desc string) string {
 	return desc
 }
 
-// sectionIcon marks each part of the post.
-func sectionIcon(rank int) string {
+// sectionHeading is the Kazakh heading of each part of the post.
+func sectionHeading(rank int) string {
 	switch rank {
 	case 0:
-		return "📋"
+		return "Міндеттері:"
 	case 1:
-		return "✅"
+		return "Негізгі талаптар:"
+	case 2:
+		return "Артықшылық болады:"
 	case 3:
-		return "🎁"
+		return "Компания ұсынады:"
 	}
-	return "📌"
+	return "Вакансия туралы:"
 }
 
-func sectionTitle(s section) string {
-	if s.Title != "" {
-		return s.Title
+// sectionOrder puts requirements first, then duties, then the rest.
+func sectionOrder(rank int) int {
+	switch rank {
+	case 1:
+		return 0
+	case 0:
+		return 1
 	}
-	return "О вакансии"
+	return rank
 }
 
 // fitSections fills the post round by round: the first point of every
-// section, then the second, and so on, so duties, requirements and conditions
-// all show up. Sections stay in order (duties first), each its own paragraph.
-func fitSections(head string, sections []section) string {
+// section, then the second, and so on, within limit. Each section is a
+// heading and its points, one per line, ending with ";" and the last with ".".
+func fitSections(head string, sections []section, limit int) string {
+	ordered := make([]section, 0, len(sections))
 	titled := false
 	for _, s := range sections {
 		titled = titled || s.Title != ""
 	}
-	ordered := make([]section, 0, len(sections))
 	for _, s := range sections {
 		// Untitled lines next to real sections are page leftovers.
 		if s.Title != "" || !titled {
@@ -178,7 +184,7 @@ func fitSections(head string, sections []section) string {
 		}
 	}
 	for i := 1; i < len(ordered); i++ {
-		for j := i; j > 0 && ordered[j].rank < ordered[j-1].rank; j-- {
+		for j := i; j > 0 && sectionOrder(ordered[j].rank) < sectionOrder(ordered[j-1].rank); j-- {
 			ordered[j], ordered[j-1] = ordered[j-1], ordered[j]
 		}
 	}
@@ -190,9 +196,13 @@ func fitSections(head string, sections []section) string {
 			if taken[i] == 0 {
 				continue
 			}
-			text += "\n\n" + sectionIcon(s.rank) + " " + clean(sectionTitle(s), 50) + ":"
-			for _, item := range s.Items[:taken[i]] {
-				text += "\n• " + clean(item, 90)
+			text += "\n\n" + sectionHeading(s.rank)
+			for k, item := range s.Items[:taken[i]] {
+				end := ";"
+				if k == taken[i]-1 {
+					end = "."
+				}
+				text += "\n" + strings.TrimRight(clean(item, 90), ".;:,") + end
 			}
 		}
 		return text
@@ -203,7 +213,7 @@ func fitSections(head string, sections []section) string {
 				continue
 			}
 			taken[i]++
-			if Length(render(taken)) > MaxPostLength {
+			if Length(render(taken)) > limit {
 				taken[i]--
 			}
 		}

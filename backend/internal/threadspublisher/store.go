@@ -37,6 +37,13 @@ WHERE s.enabled
   AND s.provider <> 'demo'
   AND jobhub.job_is_listed(j)
   AND length(btrim(COALESCE(j.description, ''))) >= 150
+  -- A post needs one clear vacancy: skip Telegram digests ("Горящие
+  -- вакансии"), titles cut from the middle of a sentence and link lists.
+  AND j.title ~ '^[A-ZА-ЯЁӘІҢҒҮҰҚӨҺ0-9]'
+  AND j.title !~* 'ваканси[ий]'
+  AND (length(j.description) - length(replace(j.description, 'http', ''))) / 4 < 2
+  AND j.title !~ '^(ТОО|TOO|АО|ИП)\M' AND j.title !~ ':' AND j.title !~ '(,| ) ?г\.?$'
+  AND length(j.title) >= 4 AND j.title ~ ' |[A-Za-z]{4,}'
   AND COALESCE(j.published_at, j.first_seen_at) > now() - $1::interval
   AND NOT EXISTS (
       SELECT 1 FROM jobhub.users creator
@@ -45,7 +52,8 @@ WHERE s.enabled
   )
   AND (tp.job_id IS NULL
        OR (tp.status = 'failed' AND tp.attempts < $2 AND tp.updated_at < now() - interval '10 minutes'))
-ORDER BY EXISTS (
+ORDER BY s.provider = 'tgweb',
+         EXISTS (
            SELECT 1
            FROM jobhub.threads_publications recent
            JOIN jobhub.jobs rj ON rj.id = recent.job_id

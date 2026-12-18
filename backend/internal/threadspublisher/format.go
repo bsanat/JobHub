@@ -37,29 +37,63 @@ func (l Links) JobURL(id string) string {
 	return strings.TrimRight(l.SiteURL, "/") + "/jobs/" + url.PathEscape(id)
 }
 
-// FormatPost builds the post: title, company, place, salary and as much of the
-// description (duties, requirements) as fits the Threads limit. The whole
-// description goes in the text attachment (FormatAttachment), the links in a
-// reply (FormatReply).
-func FormatPost(v Vacancy, _ Links) string {
-	lines := []string{"💼 " + clean(v.Title, 140)}
+// FormatPost builds the post in the channel's style: a title line, the city,
+// company, format and salary, then requirements, duties and what the company
+// offers as short paragraphs, hashtags and the Telegram channel link. It
+// always fits the Threads limit. The whole description goes in the text
+// attachment (FormatAttachment), the vacancy link in a reply (FormatReply).
+func FormatPost(v Vacancy, links Links) string {
+	lines := []string{"🚀 " + clean(v.Title, 140)}
+	city := cityName(v.Location)
+	if city != "" {
+		lines = append(lines, "📍 Қала: "+clean(city, 60))
+	}
 	if company := clean(v.Company, 80); company != "" {
-		lines = append(lines, "🏢 "+company)
+		lines = append(lines, "🏢 Компания: "+company)
 	}
-	place := []string{}
-	if location := clean(v.Location, 60); location != "" {
-		place = append(place, location)
-	}
-	if mode := workMode(v.WorkMode); mode != "" {
-		place = append(place, mode)
-	}
-	if len(place) > 0 {
-		lines = append(lines, "📍 "+strings.Join(place, " · "))
+	if mode := workModeKK(v.WorkMode); mode != "" {
+		lines = append(lines, "🕒 Формат: "+mode)
 	}
 	if salary := clean(salaryText(v), 60); salary != "" {
-		lines = append(lines, "💰 "+salary)
+		lines = append(lines, "💰 Жалақы: "+salary)
 	}
-	return fitSections(strings.Join(lines, "\n"), parseSections(v.Description))
+	footer := "\n\n" + hashtags(city)
+	if links.ChannelURL != "" {
+		footer += "\nТЕЛЕГРАМ КАНАЛДА КӨБІРЕК ВАКАНСИЯ\n" + links.ChannelURL
+	}
+	return fitSections(strings.Join(lines, "\n"), parseSections(v.Description), MaxPostLength-Length(footer)) + footer
+}
+
+func cityName(location string) string {
+	city := strings.TrimSpace(location)
+	for _, prefix := range []string{"г. ", "г.", "Г. ", "Г."} {
+		city = strings.TrimPrefix(city, prefix)
+	}
+	if i := strings.IndexAny(city, ",("); i > 0 {
+		city = city[:i]
+	}
+	return strings.TrimSpace(city)
+}
+
+func workModeKK(raw string) string {
+	switch strings.TrimSpace(raw) {
+	case "remote":
+		return "қашықтан"
+	case "hybrid":
+		return "гибрид"
+	case "on_site":
+		return "кеңседе"
+	}
+	return ""
+}
+
+// hashtags marks the post as a Kazakhstan vacancy and adds the city.
+func hashtags(city string) string {
+	tags := []string{"#JobHubKZ", "#Вакансия"}
+	if tag := strings.Join(strings.FieldsFunc(city, func(r rune) bool { return r == ' ' || r == '-' }), ""); tag != "" && len([]rune(tag)) <= 30 {
+		tags = append(tags, "#"+tag)
+	}
+	return strings.Join(tags, " ")
 }
 
 // MaxAttachmentLength is the Threads limit for a text attachment.
@@ -112,18 +146,6 @@ func clean(raw string, limit int) string {
 		return string(value)
 	}
 	return strings.TrimSpace(string(value[:limit-1])) + "…"
-}
-
-func workMode(raw string) string {
-	switch strings.TrimSpace(raw) {
-	case "remote":
-		return "Удалённо"
-	case "hybrid":
-		return "Гибрид"
-	case "on_site":
-		return "В офисе"
-	}
-	return ""
 }
 
 func salaryText(v Vacancy) string {

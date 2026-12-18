@@ -16,30 +16,34 @@ var testLinks = Links{SiteURL: "https://jobhub.example", ChannelURL: "https://t.
 
 func TestFormatPostHasVacancyAndReplyHasLinks(t *testing.T) {
 	v := Vacancy{
-		ID: "job-1", Title: "Backend-разработчик (Go)", Company: "Kaspi.kz", Location: "Алматы",
+		ID: "job-1", Title: "Backend-разработчик (Go)", Company: "Kaspi.kz", Location: "г. Алматы",
 		WorkMode: "hybrid", SalaryMin: "800000.00", SalaryCurrency: "KZT", SalaryVisible: true,
 		Description: "Требования:\nопыт Go от 3 лет\nPostgreSQL",
 	}
-	text := FormatPost(v, testLinks) + "\n" + FormatReply(v, testLinks)
-	if strings.Contains(FormatPost(v, testLinks), "https://") {
-		t.Fatalf("post has links: %s", FormatPost(v, testLinks))
-	}
+	post := FormatPost(v, testLinks)
 	if FormatAttachment(v) != "Требования:\nопыт Go от 3 лет\nPostgreSQL" {
 		t.Fatalf("attachment = %q", FormatAttachment(v))
 	}
 	for _, want := range []string{
-		"💼 Backend-разработчик (Go)", "🏢 Kaspi.kz", "📍 Алматы · Гибрид", "💰 от 800 000 ₸", "✅ Требования:\n• Опыт Go от 3 лет\n• PostgreSQL",
-		"https://jobhub.example/jobs/job-1", "https://t.me/jobhub_channel", "Подпишитесь", "🌐 Все вакансии: https://jobhub.example",
+		"🚀 Backend-разработчик (Go)\n📍 Қала: Алматы\n🏢 Компания: Kaspi.kz\n🕒 Формат: гибрид\n💰 Жалақы: от 800 000 ₸",
+		"Негізгі талаптар:\nОпыт Go от 3 лет;\nPostgreSQL.",
+		"#JobHubKZ #Вакансия #Алматы\nТЕЛЕГРАМ КАНАЛДА КӨБІРЕК ВАКАНСИЯ\nhttps://t.me/jobhub_channel",
 	} {
-		if !strings.Contains(text, want) {
-			t.Fatalf("post misses %q:\n%s", want, text)
+		if !strings.Contains(post, want) {
+			t.Fatalf("post misses %q:\n%s", want, post)
+		}
+	}
+	reply := FormatReply(v, testLinks)
+	for _, want := range []string{"https://jobhub.example/jobs/job-1", "🌐 Все вакансии: https://jobhub.example"} {
+		if !strings.Contains(reply, want) {
+			t.Fatalf("reply misses %q:\n%s", want, reply)
 		}
 	}
 }
 
 func TestFormatPostOrdersSectionsAsParagraphs(t *testing.T) {
-	text := FormatPost(Vacancy{ID: "1", Title: "Кладовщик", Description: "## Условия\n- График 2/2\n## Требования:\n- Знание 1С\n## Обязанности:\n- Приём товара\n- Инвентаризация"}, testLinks)
-	want := "💼 Кладовщик\n\n📋 Обязанности:\n• Приём товара\n• Инвентаризация\n\n✅ Требования:\n• Знание 1С\n\n🎁 Условия:\n• График 2/2"
+	text := FormatPost(Vacancy{ID: "1", Title: "Кладовщик", Description: "## Условия\n- График 2/2\n## Требования:\n- Знание 1С\n## Обязанности:\n- Приём товара\n- Инвентаризация"}, Links{})
+	want := "🚀 Кладовщик\n\nНегізгі талаптар:\nЗнание 1С.\n\nМіндеттері:\nПриём товара;\nИнвентаризация.\n\nКомпания ұсынады:\nГрафик 2/2.\n\n#JobHubKZ #Вакансия"
 	if text != want {
 		t.Fatalf("got:\n%s\nwant:\n%s", text, want)
 	}
@@ -47,7 +51,7 @@ func TestFormatPostOrdersSectionsAsParagraphs(t *testing.T) {
 
 func TestFormatPostSplitsOneLineDescription(t *testing.T) {
 	text := FormatPost(Vacancy{ID: "1", Title: "Оператор", Description: "Мы ждем от тебя Любовь к общению; Грамотная речь; Гибкость. Будет преимуществом Опыт в продажах."}, testLinks)
-	for _, want := range []string{"✅ Мы ждем от тебя:\n• Любовь к общению\n• Грамотная речь\n• Гибкость", "Будет преимуществом:\n• Опыт в продажах"} {
+	for _, want := range []string{"Негізгі талаптар:\nЛюбовь к общению;\nГрамотная речь;\nГибкость.", "Артықшылық болады:\nОпыт в продажах."} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("post misses %q:\n%s", want, text)
 		}
@@ -67,7 +71,7 @@ func TestFormatPostFitsThreadsLimit(t *testing.T) {
 		Company: strings.Repeat("Компания ", 20), Location: strings.Repeat("Город ", 20),
 		SalaryRaw: strings.Repeat("9", 80), SalaryVisible: true, Description: strings.Repeat("Обязанности и требования. ", 100),
 	}, testLinks)
-	if Length(text) > MaxPostLength || !strings.Contains(text, "📌 О вакансии:\n• ") {
+	if Length(text) > MaxPostLength || !strings.HasSuffix(text, testLinks.ChannelURL) {
 		t.Fatalf("post is %d long, limit %d:\n%s", Length(text), MaxPostLength, text)
 	}
 }
