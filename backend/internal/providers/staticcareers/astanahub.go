@@ -17,6 +17,14 @@ var astanaHubDetailURL = regexp.MustCompile(`https://astanahub\.com/ru/vacancy/(
 var astanaHubPublication = regexp.MustCompile(`displayDuration\('([^']+)'\)`)
 
 const astanaHubEmployerProfile = "/account/v2/company/10658/profile/activity/"
+
+var astanaHubAnyEmployer = regexp.MustCompile(`^/account/v2/company/[0-9]+/profile/`)
+
+// astanaHubMarketplace is the whole Astana Hub vacancy board (IT companies of
+// the technopark), not only the fund's own vacancies: each job keeps the name
+// of the company that posted it.
+func astanaHubMarketplace(cfg Config) bool { return cfg.Source == "kzcompany:astana_hub_market" }
+
 const astanaHubEmployerName = "Autonomous cluster fund «Astana Hub»"
 
 func (c *Client) collectAstanaHub(ctx context.Context, body []byte, out providers.Result) (providers.Result, error) {
@@ -79,8 +87,9 @@ func astanaHubVacancy(cfg Config, raw string, body []byte) (jobs.ImportedJob, bo
 	if err != nil {
 		return jobs.ImportedJob{}, false
 	}
-	var title, city, employment, description string
+	var title, city, employment, description, employer string
 	var officialEmployer, published bool
+	marketplace := astanaHubMarketplace(cfg)
 	var walk func(*html.Node, bool)
 	walk = func(n *html.Node, inPills bool) {
 		if n.Type == html.ElementNode {
@@ -89,6 +98,9 @@ func astanaHubVacancy(cfg Config, raw string, body []byte) (jobs.ImportedJob, bo
 			}
 			if n.Data == "a" && nodeAttr(n, "href") == astanaHubEmployerProfile && strings.Contains(nodeText(n), astanaHubEmployerName) {
 				officialEmployer = true
+			}
+			if marketplace && employer == "" && n.Data == "a" && astanaHubAnyEmployer.MatchString(nodeAttr(n, "href")) {
+				employer = strings.Join(strings.Fields(nodeText(n)), " ")
 			}
 			if hasClassToken(n, "pills") {
 				inPills = true
@@ -115,6 +127,10 @@ func astanaHubVacancy(cfg Config, raw string, body []byte) (jobs.ImportedJob, bo
 		}
 	}
 	walk(doc, false)
+	company := cfg.Company
+	if marketplace {
+		officialEmployer, company = employer != "", employer
+	}
 	if !officialEmployer || !published || title == "" || description == "" || locations.Normalize(city) == "" {
 		return jobs.ImportedJob{}, false
 	}
@@ -126,7 +142,7 @@ func astanaHubVacancy(cfg Config, raw string, body []byte) (jobs.ImportedJob, bo
 	}
 	return jobs.ImportedJob{
 		Source: cfg.Source, ExternalID: strings.TrimPrefix(u.Path, "/ru/vacancy/"), SourceURL: raw,
-		CompanyNameRaw: cfg.Company, Title: title, LocationRaw: city, Description: description,
+		CompanyNameRaw: company, Title: title, LocationRaw: city, Description: description,
 		DescriptionKind: "full", EmploymentTypeRaw: employment, ExternalPublishedAt: publication,
 	}, true
 }

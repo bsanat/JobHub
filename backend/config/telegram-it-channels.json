@@ -1,0 +1,9 @@
+{
+  "telegram_channels": [
+    {"channel": "workitkz", "title": "Work IT KZ", "max_pages": 2},
+    {"channel": "itworkkz", "title": "IT Work KZ", "max_pages": 2},
+    {"channel": "it_jobs_kz", "title": "IT Jobs KZ", "max_pages": 2},
+    {"channel": "devkz_jobs", "title": "DevKZ Jobs", "max_pages": 2},
+    {"channel": "itvacancykz", "title": "IT Vacancy KZ", "max_pages": 2}
+  ]
+}

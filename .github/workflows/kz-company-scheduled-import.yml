@@ -106,6 +106,16 @@ jobs:
           IFS="$old_ifs"
           echo "Imported sources: $succeeded; failed:${failed:- none}" >> "$GITHUB_STEP_SUMMARY"
           test "$succeeded" -gt 0
+      - name: Collect IT vacancies from public Telegram channels
+        if: ${{ !cancelled() && vars.TELEGRAM_IT_IMPORT_ENABLED == 'true' }}
+        working-directory: backend
+        # Public channel previews (t.me/s/...). A failure here is only a
+        # warning: company imports above must still notify subscribers.
+        run: |
+          go run ./cmd/aggregate --ingest --config config/telegram-it-channels.json --only tgweb \
+            | python3 -c 'import sys,json; d=json.load(sys.stdin); [print(r.get("source"), "fetched", r.get("fetched"), "stored", r.get("upserted", r.get("stored"))) for r in d.get("sources", [])]' \
+            | tee -a "$GITHUB_STEP_SUMMARY" \
+            || echo "::warning::Telegram IT import failed"
       - name: Send new vacancies to Telegram bot subscribers
         if: ${{ !cancelled() }}
         working-directory: backend

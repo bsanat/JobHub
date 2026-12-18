@@ -104,7 +104,7 @@ func TestProviderFiltersDeduplicatesAndSanitizes(t *testing.T) {
 func TestConfigIsDisabledAndRequiresReviewedAccess(t *testing.T) {
 	path := filepath.Join("..", "..", "config", "kz-company-sources.json")
 	cfg, err := Load(path)
-	if err != nil || len(cfg.Sources) != 30 || cfg.Enabled {
+	if err != nil || len(cfg.Sources) != 31 || cfg.Enabled {
 		t.Fatalf("invalid checked-in allowlist: %v, count=%d", err, len(cfg.Sources))
 	}
 	for _, source := range cfg.Sources {

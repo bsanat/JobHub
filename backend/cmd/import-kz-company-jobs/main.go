@@ -281,6 +281,9 @@ func providerFor(source kzcompanies.Source) (providers.VacancyProvider, error) {
 			budget = 35
 		} else if source.Adapter == "astanahub" {
 			budget = 12
+			if source.ID == "astana_hub_market" {
+				budget = 45
+			}
 		}
 		return staticcareers.New(staticcareers.Config{
 			Source: "kzcompany:" + source.ID, Company: source.Company,

@@ -55,3 +55,16 @@ func TestAstanaHubPartialListingNeverDeactivates(t *testing.T) {
 		t.Fatalf("paginated source must remain partial: %+v (%v)", result, err)
 	}
 }
+
+func TestAstanaHubMarketplaceKeepsEachEmployer(t *testing.T) {
+	cfg := Config{Source: "kzcompany:astana_hub_market", Company: "Astana Hub", ListingURL: "https://astanahub.com/ru/vacancy/?opened=True"}
+	detail := strings.Replace(astanaHubFixtureDetail("ТОО «Beles AI»", "Опубликовано", "г.Алматы"), "/company/10658/", "/company/777/", 1)
+	item, ok := astanaHubVacancy(cfg, "https://astanahub.com/ru/vacancy/6348", []byte(detail))
+	if !ok || item.CompanyNameRaw != "ТОО «Beles AI»" || item.LocationRaw != "г.Алматы" {
+		t.Fatalf("unexpected marketplace vacancy: %+v (ok=%v)", item, ok)
+	}
+	noEmployer := strings.Replace(detail, "/account/v2/company/777/profile/activity/", "/elsewhere/", 1)
+	if _, ok := astanaHubVacancy(cfg, "https://astanahub.com/ru/vacancy/6348", []byte(noEmployer)); ok {
+		t.Fatal("accepted a vacancy without an employer")
+	}
+}
