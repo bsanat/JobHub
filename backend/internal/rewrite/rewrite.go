@@ -213,9 +213,17 @@ func check(j Job, a answer) (Edited, error) {
 	if err := sameFacts(source, title+"\n"+out.Description); err != nil {
 		return Edited{}, err
 	}
-	// A long vacancy cannot shrink to a couple of lines without losing facts.
-	if n := len([]rune(j.Description)); n > 600 && len([]rune(out.Description)) < n/5 {
-		return Edited{}, errors.New("описание слишком короткое, потеряны факты")
+	if cyrillic(j.Description) < 0.1 && cyrillic(a.Intro) > 0.5 {
+		return Edited{}, errors.New("intro не на языке вакансии, пиши на английском")
+	}
+	// A vacancy that lost half of its text lost facts too. Very long ones
+	// repeat themselves and may shrink more.
+	n, least := len([]rune(j.Description)), 2
+	if n > 4000 {
+		least = 4
+	}
+	if n > 600 && len([]rune(out.Description)) < n/least {
+		return Edited{}, errors.New("описание слишком короткое, верни все требования, обязанности и условия каждой должности")
 	}
 	low := strings.ToLower(source)
 	if c := line(a.Company); out.Company == "" && c != "" && len([]rune(c)) <= 80 && strings.Contains(low, strings.ToLower(c)) {
@@ -347,4 +355,18 @@ func cleanList(items []string) []string {
 		}
 	}
 	return out
+}
+
+// cyrillic returns the share of Cyrillic among the letters of s.
+func cyrillic(s string) float64 {
+	all, cyr := 0, 0
+	for _, r := range s {
+		if unicode.IsLetter(r) {
+			all++
+			if unicode.Is(unicode.Cyrillic, r) {
+				cyr++
+			}
+		}
+	}
+	return float64(cyr) / float64(max(all, 1))
 }

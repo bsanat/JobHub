@@ -83,3 +83,14 @@ func TestCapital(t *testing.T) {
 		}
 	}
 }
+
+func TestCheckRefusesWeakAnswers(t *testing.T) {
+	english := Job{Title: "iOS Developer", Description: "We are hiring an iOS Developer with Swift."}
+	if _, err := check(english, answer{Title: "iOS Developer", Language: "en", Intro: "Компания ищет разработчика"}); err == nil {
+		t.Error("intro in another language passed")
+	}
+	long := Job{Title: "Повар", Description: strings.Repeat("Готовить супы и вторые блюда. ", 40)}
+	if _, err := check(long, answer{Title: "Повар", Language: "ru", Intro: "Нужен повар"}); err == nil {
+		t.Error("lost text passed")
+	}
+}
