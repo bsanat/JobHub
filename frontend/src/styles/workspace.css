@@ -266,7 +266,7 @@
 .workbench .candidate-job-row,
 .workbench .application-row { padding: 1.25rem 1rem; min-height: 6.5rem; background: #fff; }
 .candidate-row-mark,
-.workbench .application-row__icon { display: grid; flex-shrink: 0; width: 2.75rem; height: 2.75rem; place-items: center; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: #f7f8fa; color: #626975; }
+.workbench .application-row__icon { display: grid; flex-shrink: 0; width: 2.75rem; height: 2.75rem; place-items: center; justify-content: center; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: #f7f8fa; color: #626975; }
 .workbench .candidate-job-row h2,
 .workbench .application-row h2 { font-size: 1rem; line-height: 1.4; font-weight: 700; }
 .workbench .candidate-job-row h2 a,
