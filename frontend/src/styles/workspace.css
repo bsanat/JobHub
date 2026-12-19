@@ -293,7 +293,7 @@
 .workbench .saved-company-row__actions { gap: .375rem; }
 .workbench--candidate .ui-state__illustration { width: 7rem; height: 7rem; object-fit: contain; }
 .workbench--candidate .ui-state { padding-block: 2rem; }
-.workbench .resume-row,
+.workbench .resume-row { padding-block: .5rem 0; }
 .workbench .resume-upload { padding-block: .75rem 1.5rem; }
 .workbench .resume-row > div:nth-child(2),
 .workbench .resume-upload > div { min-width: 0; overflow-wrap: anywhere; }

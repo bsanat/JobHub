@@ -41,7 +41,7 @@
 .company-vacancy-action, .company-rating-placeholder, .company-edit-form, .filter-rail,
 .detail-content, .detail-rail, .saved-company-row, .auth-panel, .account-header, .account-summary-item,
 .profile-section, .profile-overview, .employer-hero-card, .employer-job-row, .applicant-row,
-.application-row, .candidate-job-row, .resume-row, .workspace-application, .home-faq__list > * {
+.application-row, .candidate-job-row, .workspace-application, .home-faq__list > * {
   border-color: var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
