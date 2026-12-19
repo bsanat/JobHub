@@ -5,7 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>JobHub — брендті қолдану нұсқаулығы / Руководство по применению бренда</title>
   <style>
-    :root { --blue:#1769e0; --ink:#111827; --muted:#4b5563; --paper:#f7f8fa; --line:#e5e7eb; font-family:"Source Sans 3 Variable",Arial,sans-serif; color:var(--ink); background:var(--paper); }
+    @font-face { font-family:"Manrope Variable"; font-weight:200 800; font-display:swap; src:url("/brand/fonts/manrope-cyrillic-ext-wght-normal.woff2") format("woff2"); unicode-range:U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F; }
+    @font-face { font-family:"Manrope Variable"; font-weight:200 800; font-display:swap; src:url("/brand/fonts/manrope-cyrillic-wght-normal.woff2") format("woff2"); unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
+    @font-face { font-family:"Manrope Variable"; font-weight:200 800; font-display:swap; src:url("/brand/fonts/manrope-latin-wght-normal.woff2") format("woff2"); unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+    :root { --blue:#1769e0; --ink:#0f172a; --muted:#475569; --paper:#f5f5f7; --line:#e4e8ef; font-family:"Manrope Variable","Segoe UI",Arial,sans-serif; color:var(--ink); background:var(--paper); }
     * { box-sizing:border-box; }
     body { margin:0; }
     main { width:min(1100px,calc(100% - 32px)); margin:auto; padding:32px 0 80px; }
@@ -28,9 +31,9 @@
     .mono .logo-silhouette { filter:brightness(0) saturate(100%) invert(29%) sepia(93%) saturate(1552%) hue-rotate(199deg) brightness(96%) contrast(95%); }
     .bw .logo-silhouette { filter:brightness(0); }
     .wrong-color .logo-silhouette { filter:brightness(0) saturate(100%) invert(24%) sepia(93%) saturate(1705%) hue-rotate(322deg); }
-    .dark { background:#111827; color:white; }
+    .dark { background:#0f172a; color:white; }
     .mono { color:#1769e0; }
-    .bw { color:#111827; }
+    .bw { color:#0f172a; }
     .clearspace { display:flex; align-items:center; gap:14px; border:1px dashed #1769e0; padding:28px; position:relative; }
     .clearspace:before { content:"x"; position:absolute; top:3px; left:8px; color:var(--blue); font-weight:800; }
     .rules { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
@@ -49,16 +52,18 @@
     .partner .logo { width:180px; }
     .placeholder { min-width:128px; padding:13px 20px; border:2px dashed #9ca3af; border-radius:9px; text-align:center; font-weight:800; }
     .times { color:#6b7280; font-size:25px; }
-    .colors { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+    .colors { margin-top:18px; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
     .swatch { border:1px solid var(--line); border-radius:12px; overflow:hidden; background:white; }
     .swatch .paint { height:76px; border-bottom:1px solid var(--line); }
     .swatch p { padding:0 12px 12px; font-size:14px; }
     .swatch strong { display:block; padding:10px 12px 0; }
     .contrast { display:flex; flex-wrap:wrap; gap:12px; margin-top:16px; }
     .contrast > div { padding:16px 20px; border-radius:9px; font-weight:750; }
-    .type-sample { padding:24px; }
+    .contrast > .label { display:inline-flex; align-self:center; align-items:center; gap:6px; padding:3px 10px; border:1px solid #cfd6e2; border-radius:999px; background:white; font-size:14px; font-weight:600; }
+    .label i { width:7px; height:7px; border-radius:50%; background:#14783a; }
+    .type-sample { margin-top:18px; padding:24px; }
     .type-sample div { padding:12px 0; border-bottom:1px solid var(--line); }
-    .type-sample small { color:var(--muted); display:block; }
+    .type-sample small { color:var(--muted); display:block; margin-top:4px; font-size:13px; font-weight:400; }
     .example { padding:20px; }
     .example .mini-head { display:flex; align-items:center; justify-content:space-between; gap:16px; border-bottom:1px solid var(--line); padding-bottom:14px; }
     .example .mini-head img { width:120px; }
@@ -66,7 +71,7 @@
     .fake-card strong { font-size:22px; }
     .fake-card p { color:var(--muted); }
     .button { display:inline-block; margin-top:12px; padding:9px 16px; border-radius:8px; background:var(--blue); color:white; font-weight:800; }
-    .social { min-height:190px; padding:20px; background:#111827; color:white; }
+    .social { min-height:190px; padding:20px; background:#0f172a; color:white; }
     .social .logo { width:140px; }
     .social strong { display:block; margin-top:22px; font-size:26px; }
     .note { margin-top:14px; padding:14px 18px; border-left:4px solid var(--blue); background:white; }
@@ -111,22 +116,26 @@
   <section><span class="eyebrow">05 · Түстер / Цвета</span><h2>Қолданыстағы интерфейс палитрасы / Действующая палитра интерфейса</h2>
     <p>Логотип файлының басым пиксель түстері: көк <strong>#005AF7 · RGB 0,90,247</strong>, жазу <strong>#0F172A · RGB 15,23,42</strong>. Бұл суреттегі өлшенген мәндер; логотиптің градиентін бір түспен алмастырмаңыз. / Преобладающие цвета пикселей файла логотипа: синий <strong>#005AF7 · RGB 0,90,247</strong>, надпись <strong>#0F172A · RGB 15,23,42</strong>. Это измеренные значения файла; не заменяйте градиент логотипа одним цветом.</p>
     <div class="colors">
-      <div class="swatch"><div class="paint" style="background:#1769e0"></div><strong>Негізгі көк / Основной синий</strong><p>#1769E0 · RGB 23,105,224<br>Әрекеттер, акцент / Действия, акцент</p></div>
-      <div class="swatch"><div class="paint" style="background:#111827"></div><strong>Негізгі мәтін / Основной текст</strong><p>#111827 · RGB 17,24,39<br>Тақырып, мәтін / Заголовки, текст</p></div>
-      <div class="swatch"><div class="paint" style="background:#4b5563"></div><strong>Қосымша мәтін / Вторичный текст</strong><p>#4B5563 · RGB 75,85,99<br>Сипаттама / Описание</p></div>
-      <div class="swatch"><div class="paint" style="background:#f7f8fa"></div><strong>Фон / Фон</strong><p>#F7F8FA · RGB 247,248,250<br>Бет фоны / Фон страницы</p></div>
-      <div class="swatch"><div class="paint" style="background:#ffffff"></div><strong>Беткі қабат / Поверхность</strong><p>#FFFFFF · RGB 255,255,255<br>Карточкалар / Карточки</p></div>
-      <div class="swatch"><div class="paint" style="background:#e5e7eb"></div><strong>Шекара / Граница</strong><p>#E5E7EB · RGB 229,231,235<br>Бөлгіштер / Разделители</p></div>
-      <div class="swatch"><div class="paint" style="background:#eaf2fd"></div><strong>Ашық көк / Светло-синий</strong><p>#EAF2FD · RGB 234,242,253<br>Жұмсақ фон / Мягкий фон</p></div>
-      <div class="swatch"><div class="paint" style="background:#0f56bf"></div><strong>Көк hover / Синий hover</strong><p>#0F56BF · RGB 15,86,191<br>Белсенді әрекет / Наведение</p></div>
+      <div class="swatch"><div class="paint" style="background:#1769e0"></div><strong>Негізгі көк / Основной синий</strong><p>#1769E0 · RGB 23,105,224<br>Түйме, акцент / Кнопки, акцент</p></div>
+      <div class="swatch"><div class="paint" style="background:#0f56bf"></div><strong>Көк hover / Синий hover</strong><p>#0F56BF · RGB 15,86,191<br>Меңзер түймеде / Наведение на кнопку</p></div>
+      <div class="swatch"><div class="paint" style="background:#0f172a"></div><strong>Негізгі мәтін / Основной текст</strong><p>#0F172A · RGB 15,23,42<br>Тақырып, мәтін, логотип / Заголовки, текст, логотип</p></div>
+      <div class="swatch"><div class="paint" style="background:#475569"></div><strong>Қосымша мәтін / Вторичный текст</strong><p>#475569 · RGB 71,85,105<br>Сипаттама / Описание</p></div>
+      <div class="swatch"><div class="paint" style="background:#f5f5f7"></div><strong>Фон / Фон</strong><p>#F5F5F7 · RGB 245,245,247<br>Бет фоны / Фон страницы</p></div>
+      <div class="swatch"><div class="paint" style="background:#ffffff"></div><strong>Беткі қабат / Поверхность</strong><p>#FFFFFF · RGB 255,255,255<br>Карточка, белгі / Карточки, метки</p></div>
+      <div class="swatch"><div class="paint" style="background:#f1f2f4"></div><strong>Таңдалған / Выбранное</strong><p>#F1F2F4 · RGB 241,242,244<br>Мәзір, hover; тек қою мәтін / Меню, наведение; только тёмный текст</p></div>
+      <div class="swatch"><div class="paint" style="background:#e4e8ef"></div><strong>Шекара / Граница</strong><p>#E4E8EF · RGB 228,232,239<br>Бөлгіштер / Разделители</p></div>
+      <div class="swatch"><div class="paint" style="background:#14783a"></div><strong>Жасыл / Зелёный</strong><p>#14783A · RGB 20,120,58<br>Жаңа, жарияланған / Новое, опубликовано</p></div>
+      <div class="swatch"><div class="paint" style="background:#f59e0b"></div><strong>Сары / Жёлтый</strong><p>#F59E0B · RGB 245,158,11<br>Қаралуда, үзіліс; тек нүкте / В процессе, пауза; только точка</p></div>
+      <div class="swatch"><div class="paint" style="background:#9a5807"></div><strong>Ескерту мәтіні / Текст предупреждения</strong><p>#9A5807 · RGB 154,88,7<br>Ақ фонда / На белом фоне</p></div>
+      <div class="swatch"><div class="paint" style="background:#c81e1e"></div><strong>Қызыл / Красный</strong><p>#C81E1E · RGB 200,30,30<br>Қате, бас тарту / Ошибка, отказ</p></div>
     </div>
-    <div class="contrast"><div style="background:#1769e0;color:white">Ақ мәтін + көк фон / Белый текст + синий фон</div><div style="background:white;color:#1769e0;border:1px solid #e5e7eb">Көк мәтін + ақ фон / Синий текст + белый фон</div><div style="background:#eaf2fd;color:#111827">Қою мәтін + ашық көк / Тёмный текст + светло-синий</div></div>
-    <p class="note">Көк мәтін мен белгішені көк немесе ашық көк фонға қоймаңыз. / Не ставьте синий текст и иконки на синий или светло-синий фон.</p>
+    <div class="contrast"><div style="background:#1769e0;color:white">Ақ мәтін + көк фон / Белый текст + синий фон</div><div style="background:white;color:#1769e0;border:1px solid #e4e8ef">Көк мәтін + ақ фон / Синий текст + белый фон</div><div style="background:#f1f2f4;color:#0f172a">Қою мәтін + сұр / Тёмный текст + серый</div><div class="label"><i></i>Жаңа / Новая</div></div>
+    <p class="note">Мәтін мен фон бір түстен болмасын: жасыл мәтін жасыл фонда, көк мәтін көк фонда тұрмайды. Қара, ақ және сұр — ерекше. Түрлі түсті мәтінді сұр фонға да қоймаңыз. Белгі: ақ фон, жұқа жиек, қою мәтін, түс тек нүктеде. / Текст и фон не должны быть одного цвета: зелёный на зелёном, синий на синем. Исключение — чёрный, белый и серый. Цветной текст не ставьте и на серый фон. Метка: белый фон, тонкая рамка, тёмный текст, цвет только в точке.</p>
   </section>
 
-  <section><span class="eyebrow">06 · Қаріп / Типографика</span><h2>Source Sans 3 Variable</h2>
-    <p>Қолданыстағы сайт қарпі. Қазақ және орыс кириллицасын бірізді көрсетеді. / Действующий шрифт сайта. Единообразно отображает казахскую и русскую кириллицу.</p>
-    <div class="panel type-sample"><div style="font-size:32px;line-height:1.2;font-weight:800">Студенттерге арналған жұмыс<br>Работа для студентов<small>Тақырып / Заголовок · 32 px / 1.2 · 750–800</small></div><div style="font-size:18px;line-height:1.5;font-weight:400">Өзіңізге сай вакансияны табыңыз. Найдите подходящую вакансию.<small>Негізгі мәтін / Основной текст · 16–18 px / 1.5 · 400–500</small></div><div style="font-size:16px;line-height:1.3;font-weight:750">Вакансияны көру / Смотреть вакансию<small>Түйме / Кнопка · 16 px / 1.3 · 700–750</small></div></div>
+  <section><span class="eyebrow">06 · Қаріп / Типографика</span><h2>Manrope Variable</h2>
+    <p>Сайт пен логотиптің қарпі. Қаріпте ә, ғ, қ, ң, ұ әріптері мен ₸ белгісі жоқ, оларды қосалқы қаріп (Segoe UI, Arial) көрсетеді. / Шрифт сайта и логотипа. В нём нет букв ә, ғ, қ, ң, ұ и знака ₸, их показывает запасной шрифт (Segoe UI, Arial).</p>
+    <div class="panel type-sample"><div style="font-size:32px;line-height:1.2;font-weight:800">Студенттерге арналған жұмыс<br>Работа для студентов<small>Тақырып / Заголовок · 32 px / 1.2 · 800</small></div><div style="font-size:18px;line-height:1.5;font-weight:400">Өзіңізге сай вакансияны табыңыз. Найдите подходящую вакансию.<small>Негізгі мәтін / Основной текст · 16–18 px / 1.5 · 400–500</small></div><div style="font-size:16px;line-height:1.3;font-weight:700">Вакансияны көру / Смотреть вакансию<small>Түйме / Кнопка · 16 px / 1.3 · 700</small></div></div>
     <p class="note">Ұсыныс: бір бетте 3–4 өлшемнен аспаңыз; қаріпті созбаңыз; мәтінге жеткілікті жол аралығын беріңіз. / Рекомендация: не более 3–4 размеров на странице; не растягивайте шрифт; оставляйте достаточный межстрочный интервал.</p>
   </section>
 
