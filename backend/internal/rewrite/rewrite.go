@@ -61,8 +61,9 @@ var system = fmt.Sprintf(`Ты редактор сайта вакансий JobH
 Название (title):
 - только должность, до %d символов, например «Инженер по эксплуатации подстанций», «Data Engineer», «Менеджер по продажам B2B»;
 - именительный падеж, с заглавной буквы, без эмодзи, хештегов, города, зарплаты, компании и призывов;
-- убери названия отделов, секторов и филиалов, но оставь специализацию. Отдел и филиал упомяни в intro;
-- если в исходном названии обрывок фразы, найди должность в тексте. Если должностей несколько, назови их кратко через «/».
+- сохрани специализацию и уровень, если они помогают понять работу: «Project Manager (FinTech)», «Senior iOS Developer»;
+- убери названия отделов, секторов и филиалов. Отдел и филиал упомяни в intro;
+- если в исходном названии обрывок фразы, найди должность в тексте. Если должностей несколько, назови две-три главные кратко через «/» и уложись в лимит.
 
 Остальные поля:
 - intro: 1–2 предложения, кого и куда ищут;
@@ -165,10 +166,13 @@ var (
 	spaces    = regexp.MustCompile(`\s+`)
 	digits    = regexp.MustCompile(`\d+`)
 	digitGaps = regexp.MustCompile(`(\d)[\s.,'’]+(\d)`)
-	emails    = regexp.MustCompile(`[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+`)
-	links     = regexp.MustCompile(`(?i)\b(?:https?://|www\.|t\.me/|wa\.me/)[^\s)\]>"]+`)
-	handles   = regexp.MustCompile(`(?:^|[^\w.])@([A-Za-z0-9_]{4,})`)
-	bullet    = regexp.MustCompile(`^(?:[-–—•*·▪●✅✔#>]+|\d{1,2}[.)])\s+`)
+	// One number with its gaps: «1 200 000», «2,5».
+	spacedNumber = regexp.MustCompile(`\d+(?:[\s.,'’]+\d+)*`)
+	phones       = regexp.MustCompile(`(?:\+7|\b[78])[\s(-]*7\d\d(?:[\s()-]*\d){7}\b`)
+	emails       = regexp.MustCompile(`[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+`)
+	links        = regexp.MustCompile(`(?i)\b(?:https?://|www\.|t\.me/|wa\.me/)[^\s)\]>"]+`)
+	handles      = regexp.MustCompile(`(?:^|[^\w.])@([A-Za-z0-9_]{4,})`)
+	bullet       = regexp.MustCompile(`^(?:[-–—•*·▪●✅✔#>]+|\d{1,2}[.)])\s+`)
 )
 
 func check(j Job, a answer) (Edited, error) {
@@ -181,12 +185,7 @@ func check(j Job, a answer) (Edited, error) {
 	if j.TitleOnly {
 		return out, nil
 	}
-	contacts := cleanList(a.Contacts)
-	for _, mail := range emails.FindAllString(j.Description, -1) {
-		if !strings.Contains(strings.ToLower(strings.Join(contacts, " ")), strings.ToLower(mail)) {
-			contacts = append(contacts, mail)
-		}
-	}
+	contacts := keepContacts(cleanList(a.Contacts), j.Description)
 	a.Responsibilities, a.Requirements = cleanList(a.Responsibilities), cleanList(a.Requirements)
 	a.NiceToHave, a.Conditions = cleanList(a.NiceToHave), cleanList(a.Conditions)
 	if len(a.Responsibilities)+len(a.Requirements)+len(a.Conditions) == 0 && line(a.Intro) == "" {
@@ -204,6 +203,9 @@ func check(j Job, a answer) (Edited, error) {
 		}
 		fmt.Fprintf(&b, "\n\n## %s\n", h[i])
 		for _, it := range items {
+			if i < 4 { // contacts stay as they are
+				it = capital(it)
+			}
 			b.WriteString("\n- " + it)
 		}
 	}
@@ -245,13 +247,12 @@ func cleanTitle(raw, source string) (string, error) {
 	case len(r) > TitleMax:
 		return "", fmt.Errorf("название длиннее %d символов", TitleMax)
 	}
-	r[0] = unicode.ToUpper(r[0])
 	// At least one word of the title must come from the vacancy. The first
 	// letters are compared, because the case changes («инженера» → «Инженер»).
 	low := strings.ToLower(source)
 	for _, w := range strings.FieldsFunc(strings.ToLower(title), func(c rune) bool { return !unicode.IsLetter(c) }) {
 		if wr := []rune(w); strings.Contains(low, string(wr[:min(len(wr), 5)])) && len(wr) > 1 {
-			return string(r), nil
+			return capital(title), nil
 		}
 	}
 	return "", errors.New("названия нет в тексте вакансии")
@@ -272,13 +273,48 @@ func sameFacts(source, text string) error {
 			return fmt.Errorf("в источнике нет «@%s»", v[1])
 		}
 	}
-	joined := joinDigits(source)
-	for _, n := range digits.FindAllString(joinDigits(text), -1) {
-		if !strings.Contains(joined, n) {
-			return fmt.Errorf("в источнике нет числа %s", n)
+	// A number may be written with or without gaps: «500 000» and «500000».
+	known := append(digits.FindAllString(source, -1), digits.FindAllString(joinDigits(source), -1)...)
+	for _, n := range spacedNumber.FindAllString(text, -1) {
+		if slices.Contains(known, joinDigits(n)) {
+			continue
+		}
+		for _, part := range digits.FindAllString(n, -1) {
+			if !slices.Contains(known, part) {
+				return fmt.Errorf("в источнике нет числа %s", n)
+			}
 		}
 	}
 	return nil
+}
+
+// keepContacts adds emails and phones of the source that the model left out.
+func keepContacts(contacts []string, source string) []string {
+	all := strings.ToLower(strings.Join(contacts, "\n"))
+	have := emails.FindAllString(all, -1)
+	for _, mail := range emails.FindAllString(source, -1) {
+		// The source may glue a word to the address: «Engineerhr@acme.kz».
+		if !slices.ContainsFunc(have, func(h string) bool { return strings.HasSuffix(strings.ToLower(mail), h) }) {
+			contacts = append(contacts, mail)
+			have = append(have, strings.ToLower(mail))
+		}
+	}
+	only := func(s string) string { return strings.Join(digits.FindAllString(s, -1), "") }
+	for _, phone := range phones.FindAllString(source, -1) {
+		if n := only(phone); len(n) == 11 && !strings.Contains(only(strings.Join(contacts, " ")), n[1:]) {
+			contacts = append(contacts, strings.TrimSpace(phone))
+		}
+	}
+	return contacts
+}
+
+// capital starts a line with a capital letter but leaves «iOS» and «vLLM».
+func capital(s string) string {
+	r := []rune(s)
+	if len(r) > 1 && !unicode.IsUpper(r[1]) && !links.MatchString(s) {
+		r[0] = unicode.ToUpper(r[0])
+	}
+	return string(r)
 }
 
 // joinDigits makes «500 000» and «500000» equal.

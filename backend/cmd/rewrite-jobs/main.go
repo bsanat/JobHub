@@ -50,6 +50,7 @@ func run(limit int, pause, budget time.Duration, preview bool) error {
 	defer pool.Close()
 	store := rewrite.Store{Pool: pool}
 	model := assistant.NewGemini(key, strings.TrimSpace(os.Getenv("GEMINI_MODEL")))
+	model.Client.Timeout = 75 * time.Second // a stuck request must not eat the run
 	if !preview {
 		stats, err := rewrite.Run(ctx, store, model, limit, pause, slog.New(slog.NewTextHandler(os.Stderr, nil)))
 		if err != nil {
@@ -64,7 +65,8 @@ func run(limit int, pause, budget time.Duration, preview bool) error {
 	for _, batch := range rewrite.Batches(jobs) {
 		edited, errs, err := rewrite.Edit(ctx, model, batch, "")
 		if err != nil {
-			return err
+			fmt.Println("=== запрос не удался:", err)
+			continue
 		}
 		for i, j := range batch {
 			fmt.Printf("=== %s\nбыло: %s\n", j.ID, j.Title)

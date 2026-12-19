@@ -52,6 +52,8 @@ func TestSameFacts(t *testing.T) {
 		"@other_one":       false,
 		"https://evil.com": false,
 		"x@y.kz":           false,
+		"от 1 200 000":     true,
+		"от 2 лет":         false, // only a part of 1 200 000
 	} {
 		if err := sameFacts(source, text); (err == nil) != ok {
 			t.Errorf("%q: %v", text, err)
@@ -64,5 +66,20 @@ func TestBatches(t *testing.T) {
 	got := Batches([]Job{{Description: long}, {Description: long}, {}, {}, {}, {}})
 	if len(got) != 3 || len(got[0]) != 1 || len(got[1]) != 4 || len(got[2]) != 1 {
 		t.Fatalf("batches = %v", len(got))
+	}
+}
+
+func TestKeepContacts(t *testing.T) {
+	got := keepContacts([]string{"hr@acme.kz", "87011234567"}, "Engineerhr@acme.kz, b@acme.kz, +7 (701) 123-45-67, 8 702 765 43 21")
+	if strings.Join(got, "|") != "hr@acme.kz|87011234567|b@acme.kz|8 702 765 43 21" {
+		t.Fatalf("contacts = %q", got)
+	}
+}
+
+func TestCapital(t *testing.T) {
+	for in, want := range map[string]string{"iOS Developer": "iOS Developer", "инженер": "Инженер", "https://a.kz": "https://a.kz"} {
+		if got := capital(in); got != want {
+			t.Errorf("%q = %q", in, got)
+		}
 	}
 }

@@ -231,20 +231,13 @@ func (s *PostgresStore) GetEmployerApplicationResume(ctx context.Context, employ
 		WHERE a.id=$1::uuid AND EXISTS(SELECT 1 FROM jobhub.company_memberships cm WHERE cm.company_id=a.company_id AND cm.user_id=$2::uuid AND cm.role='owner')`, applicationID, employerID))
 }
 
+// Employers may move a candidate to any stage, including back from a mistaken rejection.
+// A withdrawn application belongs to the candidate, and "sent" is never set by an employer.
 func validEmployerTransition(current, next string) bool {
 	if current == next {
 		return true
 	}
-	if next == "rejected" {
-		return current != "rejected" && current != "withdrawn"
-	}
-	rank := map[string]int{"sent": 0, "viewed": 1, "in_review": 2, "contacted": 3, "interview": 4, "offer": 5}
-	currentRank, ok := rank[current]
-	if !ok {
-		return false
-	}
-	nextRank, ok := rank[next]
-	return ok && nextRank > currentRank
+	return current != "withdrawn" && next != "sent" && validStatus(next)
 }
 
 const applicationIdentitySelect = `
