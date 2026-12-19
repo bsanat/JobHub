@@ -18,7 +18,7 @@ jobs:
   import:
     if: github.ref == 'refs/heads/main' && vars.KZ_IMPORT_AUTO_ENABLED == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     env:
       APP_ENV: production
       KZ_IMPORT_TARGET: production
@@ -116,6 +116,16 @@ jobs:
             | python3 -c 'import sys,json; d=json.load(sys.stdin); [print(r.get("source"), "fetched", r.get("fetched"), "stored", r.get("upserted", r.get("stored"))) for r in d.get("sources", [])]' \
             | tee -a "$GITHUB_STEP_SUMMARY" \
             || echo "::warning::Telegram IT import failed"
+      - name: Put new vacancies into the JobHub format
+        # Before notifications, so subscribers get clean titles. Without quota
+        # or on a failure the vacancy keeps the text of its source.
+        if: ${{ !cancelled() && vars.JOB_REWRITE_ENABLED == 'true' }}
+        working-directory: backend
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          go run ./cmd/rewrite-jobs --limit 120 --timeout 10m | tee -a "$GITHUB_STEP_SUMMARY" \
+            || echo "::warning::Vacancy formatting failed"
       - name: Send new vacancies to Telegram bot subscribers
         if: ${{ !cancelled() }}
         working-directory: backend

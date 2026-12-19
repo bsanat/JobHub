@@ -123,7 +123,7 @@
 /* ---------- Footer ---------- */
 .site-footer { border-top: 1px solid var(--color-border); background: var(--color-surface); }
 .site-footer__group h2 { color: var(--color-text-primary); text-transform: uppercase; letter-spacing: .08em; font-size: var(--text-12); }
-.site-footer__group a:hover { color: var(--color-text-primary); }
+.site-footer__group a:hover, .site-footer__group button:hover { color: var(--color-text-primary); }
 
 /* ---------- Form controls ---------- */
 /* One chevron for every native select: browsers draw their own arrow flush to the edge. */

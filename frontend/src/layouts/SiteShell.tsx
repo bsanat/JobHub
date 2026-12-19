@@ -1,6 +1,7 @@
 import { CookieNotice } from "../components/legal/CookieNotice";
+import { openCookieSettings } from "../lib/cookieConsent";
 import { legalLanguage, legalUi } from "../legal/ui";
-import { BriefcaseBusiness, Building2, FileText, MapPin, UserRound } from "lucide-react";
+import { BriefcaseBusiness, Building2, FileText, MapPin, UserRound, SlidersHorizontal } from "lucide-react";
 import { useEffect, type PropsWithChildren } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
@@ -124,6 +125,7 @@ export function SiteShell({ children, variant = "default" }: PropsWithChildren<{
               <Link to="/privacy"><FileText size={17} aria-hidden="true" />{t("footer.privacy")}</Link>
               <Link to="/terms"><FileText size={17} aria-hidden="true" />{t("footer.terms")}</Link>
               <Link to="/cookies"><FileText size={17} aria-hidden="true" />{legalUi[legalLanguage(i18n.language)].cookiesLink}</Link>
+              <button type="button" onClick={openCookieSettings}><SlidersHorizontal size={17} aria-hidden="true" />{legalUi[legalLanguage(i18n.language)].preferences}</button>
             </nav>
           </div>
           <div className="site-footer__bottom"><p>{t("footer.copyright", { year: new Date().getFullYear() })}</p></div>

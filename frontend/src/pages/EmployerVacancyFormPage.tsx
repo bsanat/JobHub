@@ -24,7 +24,7 @@ import { CitySelect } from "../components/location/CitySelect";
 import { isCityId } from "../lib/cities";
 
 const limits = {
-  title: 200,
+  title: 70,
   category: 120,
   description: 20000,
   listText: 12000,

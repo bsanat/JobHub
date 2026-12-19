@@ -9,7 +9,7 @@ import (
 // ExpectedSchemaVersion is the newest migration in backend/migrations. The code
 // relies on every migration up to it; TestExpectedSchemaVersionMatchesMigrations
 // fails when a migration is added without bumping this number.
-const ExpectedSchemaVersion = 26
+const ExpectedSchemaVersion = 27
 
 type RowQuerier interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row

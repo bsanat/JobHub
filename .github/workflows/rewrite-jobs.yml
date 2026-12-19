@@ -1,0 +1,42 @@
+name: Format vacancies with AI
+
+# By hand: preview the result, or process many vacancies at once. New ones are
+# handled after each scheduled import.
+on:
+  workflow_dispatch:
+    inputs:
+      preview:
+        description: Print the result and change nothing
+        type: boolean
+        default: true
+      limit:
+        description: Most vacancies to process
+        default: '8'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kz-company-imports-production
+  cancel-in-progress: false
+
+jobs:
+  rewrite:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      APP_ENV: production
+      DATABASE_URL: ${{ secrets.PUBLIC_IMPORT_DATABASE_URL }}
+      PGX_QUERY_EXEC_MODE: exec
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      PREVIEW: ${{ inputs.preview }}
+      LIMIT: ${{ inputs.limit }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - working-directory: backend
+        run: go run ./cmd/rewrite-jobs --preview="$PREVIEW" --limit "$LIMIT" --timeout 35m

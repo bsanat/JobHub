@@ -53,8 +53,9 @@
 .auth-shell .auth-form > .ui-button { width: 100%; min-height: 3rem; border-radius: 999px; }
 .auth-shell .auth-switch { margin: 1.25rem 0 0; text-align: center; }
 .auth-shell__footer { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; padding: 1rem 1.5rem; border-top: 1px solid var(--color-border); color: var(--color-text-secondary); font-size: var(--text-14); }
-.auth-shell__footer a { color: inherit; text-decoration: none; }
-.auth-shell__footer a:hover { color: var(--color-text-primary); text-decoration: underline; }
+.auth-shell__footer a, .auth-shell__footer button { color: inherit; text-decoration: none; }
+.auth-shell__footer button { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+.auth-shell__footer a:hover, .auth-shell__footer button:hover { color: var(--color-text-primary); text-decoration: underline; }
 .auth-shell__footer .language-select { margin-left: auto; }
 @media (max-width: 40rem) {
   .auth-shell__top { padding-top: 2rem; }

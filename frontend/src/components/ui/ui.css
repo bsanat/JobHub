@@ -15,7 +15,8 @@
   transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), transform var(--transition-fast);
 }
 
-.ui-button { padding-inline: var(--space-4); }
+/* Cards let long text break anywhere; a button label must not break mid-word. */
+.ui-button { padding-inline: var(--space-4); overflow-wrap: normal; }
 .ui-button--sm { min-height: 2.5rem; padding-inline: var(--space-3); }
 .ui-button--lg { min-height: 3rem; padding-inline: var(--space-6); font-size: var(--text-16); }
 .ui-button--primary { background: var(--color-primary); color: var(--color-surface); box-shadow: none; }

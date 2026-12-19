@@ -21,10 +21,12 @@ type DedupeStats struct {
 func (s *PostgresStore) ReconcileDuplicates(ctx context.Context) (DedupeStats, error) {
 	var stats DedupeStats
 	rows, err := s.pool.Query(ctx, `
-		SELECT j.id::text, j.source, j.title, COALESCE(c.name, j.company_name_raw, ''), COALESCE(j.canonical_city_id, ''),
-		       LEFT(COALESCE(j.description, ''), 2000), j.description_kind = 'full',
+		SELECT j.id::text, j.source, COALESCE(r.source_title, j.title), COALESCE(c.name, j.company_name_raw, ''), COALESCE(j.canonical_city_id, ''),
+		       LEFT(COALESCE(CASE WHEN r.job_id IS NULL THEN j.description ELSE r.source_description END, ''), 2000), j.description_kind = 'full',
 		       COALESCE(j.published_at, j.external_published_at, j.first_seen_at)
 		FROM jobhub.jobs j LEFT JOIN jobhub.companies c ON c.id = j.company_id
+		-- Compare the texts as published: an AI-edited copy no longer looks like its twin.
+		LEFT JOIN jobhub.job_rewrites r ON r.job_id = j.id AND r.status = 'done'
 		WHERE jobhub.job_is_public(j)`)
 	if err != nil {
 		return stats, fmt.Errorf("load postings: %w", err)

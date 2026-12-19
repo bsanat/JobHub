@@ -1,8 +1,8 @@
 import { SlidersHorizontal } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { readCookieConsent, saveCookieConsent, type CookieConsent } from "../../lib/cookieConsent";
+import { onCookieSettings, readCookieConsent, saveCookieConsent, type CookieConsent } from "../../lib/cookieConsent";
 import { legalLanguage, legalUi } from "../../legal/ui";
 import "./legal-notice.css";
 
@@ -13,6 +13,12 @@ export function CookieNotice() {
   const [open, setOpen] = useState(() => !readCookieConsent());
   const [choosing, setChoosing] = useState(false);
   const [functional, setFunctional] = useState(true);
+  // The footer link opens the saved choice, so people can change their mind.
+  useEffect(() => onCookieSettings(() => {
+    setFunctional(readCookieConsent() !== "essential");
+    setChoosing(true);
+    setOpen(true);
+  }), []);
   if (!open) return null;
   const ui = legalUi[legalLanguage(i18n.language)];
 

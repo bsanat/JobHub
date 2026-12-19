@@ -6,6 +6,18 @@ export type CookieConsent = "all" | "essential";
 const KEY = "jobhub.cookieConsent";
 const FUNCTIONAL_KEYS = ["jobhub.searchCity", "jobhub.recentJobs"];
 
+const OPEN_EVENT = "jobhub:cookie-settings";
+
+/** Opens the cookie banner again, on its settings. */
+export function openCookieSettings() {
+  window.dispatchEvent(new Event(OPEN_EVENT));
+}
+
+export function onCookieSettings(open: () => void) {
+  window.addEventListener(OPEN_EVENT, open);
+  return () => window.removeEventListener(OPEN_EVENT, open);
+}
+
 export function readCookieConsent(): CookieConsent | undefined {
   try {
     const value = window.localStorage.getItem(KEY);

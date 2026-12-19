@@ -92,6 +92,9 @@ func NewRouter(health HealthChecker, logger *slog.Logger, origin string, extras 
 	}
 	if growthDeps != nil {
 		RegisterGrowthRoutes(router, growthDeps, authService, logger, origin, limits)
+		if jobReader != nil {
+			router.GET("/jobs/:id", JobPreview(jobReader, growthDeps.BaseURL, logger))
+		}
 	}
 	router.NoRoute(func(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"error": gin.H{"code": "NOT_FOUND", "message": "Endpoint not found"}})

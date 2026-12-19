@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { LanguageSelect } from "../components/i18n/LanguageSelect";
 import { CookieNotice } from "../components/legal/CookieNotice";
+import { openCookieSettings } from "../lib/cookieConsent";
 import { legalLanguage, legalUi } from "../legal/ui";
 
 // Minimal frame for sign-in and sign-up: logo, one card, a thin footer.
@@ -32,6 +33,7 @@ export function AuthShell({ children }: PropsWithChildren) {
         <Link to="/privacy">{t("footer.privacy")}</Link>
         <Link to="/terms">{t("footer.terms")}</Link>
         <Link to="/cookies">{ui.cookiesLink}</Link>
+        <button type="button" onClick={openCookieSettings}>{ui.preferences}</button>
         <LanguageSelect />
       </footer>
       <CookieNotice />

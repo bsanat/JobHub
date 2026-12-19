@@ -64,6 +64,7 @@ export function JobDetailPage() {
             <section aria-labelledby="about-job-title">
               <h2 id="about-job-title">{t("jobDetail.aboutTitle")}</h2>
               {job.data.source.type === "external" && job.data.summary ? <div className="detail-description detail-description--formatted"><ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml components={{ a: ({ children, href }) => <a href={href} target="_blank" rel="noopener noreferrer nofollow">{children}</a> }}>{job.data.summary}</ReactMarkdown></div> : <p className="detail-description">{job.data.summary || t("jobDetail.noDescription")}</p>}
+              {job.data.source.type === "external" && job.data.descriptionKind === "full" && /^## (Обязанности|Требования|Условия|Міндеттері|Талаптар|Шарттар|Responsibilities|Requirements|Conditions)$/m.test(job.data.summary ?? "") ? <p className="detail-note">{t("jobDetail.formattedNote")}</p> : null}
               {job.data.descriptionKind === "snippet" ? <p className="detail-note">{t("jobDetail.snippetNote")}</p> : null}
             </section>
             {job.data.responsibilities ? <DetailListSection title={t("jobDetail.responsibilitiesTitle")} value={job.data.responsibilities} /> : null}

@@ -22,6 +22,9 @@ var geminiFallbacks = []string{"gemini-3.5-flash", "gemini-flash-latest"}
 // errOverloaded marks a temporary refusal worth retrying on another model.
 var errOverloaded = errors.New("gemini model is overloaded")
 
+// ErrQuota means the key has used up its requests for now.
+var ErrQuota = errors.New("gemini quota exceeded")
+
 const geminiURL = "https://generativelanguage.googleapis.com/v1beta/models/"
 
 // Gemini calls the Gemini API (Google AI Studio key) and asks for JSON that
@@ -141,6 +144,9 @@ func (g *Gemini) answer(ctx context.Context, model, system, user string, resumeP
 	// Overloaded, or a model Google has retired for this key: try the next one.
 	if resp.StatusCode == http.StatusServiceUnavailable || resp.StatusCode == http.StatusInternalServerError || resp.StatusCode == http.StatusNotFound {
 		return "", fmt.Errorf("%w: %s: HTTP %d %s", errOverloaded, model, resp.StatusCode, out.Error.Message)
+	}
+	if resp.StatusCode == http.StatusTooManyRequests {
+		return "", fmt.Errorf("%w: HTTP 429 %s", ErrQuota, out.Error.Message)
 	}
 	if resp.StatusCode != http.StatusOK {
 		return "", fmt.Errorf("gemini: HTTP %d %s: %s", resp.StatusCode, out.Error.Status, out.Error.Message)

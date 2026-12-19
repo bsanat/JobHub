@@ -109,10 +109,11 @@
 .site-footer__links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-8); }
 .site-footer nav.site-footer__group { display: grid; align-content: start; align-items: start; gap: var(--space-2); }
 .site-footer__group h2 { margin: 0 0 var(--space-2); color: var(--color-text-primary); font-family: var(--font-display); font-size: var(--text-14); font-weight: 800; }
-.site-footer__group a { display: inline-flex; width: fit-content; min-height: 2.75rem; align-items: center; gap: var(--space-2); color: var(--color-text-secondary); font-size: var(--text-16); font-weight: 650; text-decoration: none; transition: color var(--transition-fast); }
-.site-footer__group a:hover { color: var(--color-primary); }
-.site-footer__group a:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; border-radius: var(--radius-sm); }
-.site-footer__group a svg { flex: 0 0 auto; color: var(--color-primary); }
+.site-footer__group a, .site-footer__group button { display: inline-flex; width: fit-content; min-height: 2.75rem; align-items: center; gap: var(--space-2); color: var(--color-text-secondary); font-size: var(--text-16); font-weight: 650; text-decoration: none; transition: color var(--transition-fast); }
+.site-footer__group a:hover, .site-footer__group button:hover { color: var(--color-primary); }
+.site-footer__group button { padding: 0; border: 0; background: none; font-family: inherit; cursor: pointer; }
+.site-footer__group a:focus-visible, .site-footer__group button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; border-radius: var(--radius-sm); }
+.site-footer__group a svg, .site-footer__group button svg { flex: 0 0 auto; color: var(--color-primary); }
 .site-footer__bottom { grid-column: 1 / -1; padding-top: var(--space-5); border-top: 1px solid var(--color-border); }
 .site-footer__bottom p { margin: 0; color: var(--color-text-muted); font-size: var(--text-14); }
 

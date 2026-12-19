@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	jobTitleMax       = 200
+	jobTitleMax       = 70
 	jobCategoryMax    = 120
 	jobDescriptionMax = 20000
 	jobListTextMax    = 12000
