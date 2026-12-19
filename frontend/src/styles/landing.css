@@ -39,7 +39,7 @@
 /* ---------- Auth: logo, one card, thin footer ---------- */
 .auth-shell { display: grid; grid-template-rows: auto 1fr auto; min-height: 100vh; background: var(--color-surface); }
 .auth-shell__top { display: flex; justify-content: center; padding: 3.5rem 1rem 2rem; }
-.auth-shell__top .brand__logo { width: 9.5rem; height: auto; }
+.auth-shell__top .brand { font-size: 2rem; }
 .auth-shell__main { display: flex; justify-content: center; align-items: flex-start; padding: 0 1rem 4rem; }
 .auth-shell .auth-panel--simple { width: min(100%, 26rem); margin: 0; padding: 2rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); box-shadow: none; }
 .auth-shell .auth-panel--simple.auth-panel--wide { width: min(100%, 34rem); }

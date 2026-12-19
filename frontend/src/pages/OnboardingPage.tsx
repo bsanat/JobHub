@@ -10,6 +10,7 @@ import type {
 } from "../api/models/auth";
 import { repositories } from "../api/repositories";
 import { useAuth } from "../app/authContext";
+import { BrandLogo } from "../components/ui/BrandLogo";
 import { LanguageSelect } from "../components/i18n/LanguageSelect";
 import { CitySelect } from "../components/location/CitySelect";
 import { Button } from "../components/ui/Button";
@@ -89,12 +90,7 @@ export function OnboardingPage() {
         {t("common.skipToContent")}
       </a>
       <header className="onboarding-header">
-        <img
-          src="/brand/jobhub-logo.webp"
-          width="600"
-          height="187"
-          alt="JobHub"
-        />
+        <span className="brand" role="img" aria-label="JobHub"><BrandLogo /></span>
         <LanguageSelect />
       </header>
       <main id="main-content" className="onboarding-main">

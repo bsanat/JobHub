@@ -37,12 +37,18 @@
 .brand {
   display: inline-flex;
   align-items: center;
+  color: var(--color-text-primary);
+  font-size: 1.625rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -.03em;
   text-decoration: none;
 }
 
-.brand__logo { width: 7.5rem; height: auto; object-fit: contain; }
-.brand__mark { display: none; width: 2.25rem; height: 2.25rem; object-fit: contain; }
-.brand--small .brand__logo { width: 6.5rem; }
+/* Sizes follow the font, so a place sets only font-size. */
+.brand__mark { width: 1.35em; height: 1.35em; object-fit: contain; }
+.brand__name { margin-left: -.17em; }
+.brand--small { font-size: 1.5rem; }
 
 .site-nav,
 .site-header__actions,
@@ -192,14 +198,14 @@
 .company-logo--brand-air-astana img { object-fit: contain; }
 .company-mark { display: grid; width: 100%; height: 100%; place-items: center; border-radius: inherit; font-size: var(--text-14); letter-spacing: -0.04em; }
 .company-mark--kaspi { background: #f04438; color: #fff; }
-.company-mark--halyk { background: #eaf7f3; color: #00896b; }
-.company-mark--kcell { background: #f3ebf8; color: #652d86; }
-.company-mark--forte { background: #f8edf2; color: #77163d; }
-.company-mark--freedom { background: #e9f7ee; color: #008a3c; }
+.company-mark--halyk { background: var(--color-surface); color: #00896b; }
+.company-mark--kcell { background: var(--color-surface); color: #652d86; }
+.company-mark--forte { background: var(--color-surface); color: #77163d; }
+.company-mark--freedom { background: var(--color-surface); color: #008a3c; }
 .company-mark--kolesa { background: #eef1f5; color: #172033; }
-.company-mark--technodom { background: #fff0ef; color: #e52521; }
-.company-mark--bi { background: #edf3ff; color: #285da8; }
-.company-mark--magnum { background: #fff0f5; color: #e61e73; }
+.company-mark--technodom { background: var(--color-surface); color: #e52521; }
+.company-mark--bi { background: var(--color-surface); color: #285da8; }
+.company-mark--magnum { background: var(--color-surface); color: #e61e73; }
 
 .companies-page,
 .company-profile-page { padding-block: var(--space-8) var(--space-16); }
@@ -310,7 +316,7 @@
 .mobile-filter-button { display: none; }
 .jobs-workspace { display: grid; grid-template-columns: 17.5rem minmax(0, 1fr); gap: var(--space-8); align-items: start; margin-top: var(--space-8); }
 .filter-rail { padding: var(--space-5); border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); }
-.jobs-page .filter-rail { background: color-mix(in srgb, var(--color-primary) 5%, var(--color-surface)); }
+.jobs-page .filter-rail { background: var(--color-surface); }
 .filter-rail .market-search { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); margin-top: var(--space-5); padding: 0; border: 0; background: transparent; box-shadow: none; }
 .filter-rail .market-search__field { padding: 0; border: 0; }
 .filter-rail .market-search__control { min-height: 2.75rem; }
@@ -968,8 +974,7 @@
 @media (max-width: 32rem) {
   .page-container,
   .wide-container { width: min(100% - 1.25rem, var(--container-page)); }
-  .site-header .brand__logo { display: none; }
-  .site-header .brand__mark { display: block; }
+  .site-header .brand__name { display: none; }
   .site-footer__links { grid-template-columns: 1fr; }
   .site-nav a { padding-inline: .25rem; font-size: var(--text-14); }
   .site-nav__location { gap: 0; }
@@ -1144,7 +1149,7 @@
 .home-collection-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); }
 .home-collection-card { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: stretch; gap: var(--space-4); min-height: 15rem; padding: var(--space-5); border: 1px solid #d9dce2; border-top: 4px solid var(--color-primary); border-radius: var(--radius-md); background: #fff; color: inherit; text-decoration: none; }
 .home-collection-card:nth-child(even) { border-top-color: var(--landing-yellow); }
-.home-collection-card:nth-child(2n) > span { background: #fff4c7; color: #7a5a00; }
+.home-collection-card:nth-child(2n) > span { background: var(--color-accent-soft); color: #7a5a00; }
 .home-collection-card > span { display: grid; width: 3rem; height: 3rem; place-items: center; border-radius: 50%; background: var(--color-primary-soft); color: var(--color-primary); }
 .home-collection-card > div { display: grid; grid-template-rows: minmax(3rem, auto) minmax(3rem, 1fr) auto; min-width: 0; }
 .home-collection-card h3 { margin: .6rem 0 0; font-size: var(--text-20); }
@@ -1244,7 +1249,7 @@
 .source-tag--company .source-tag__mark { color: #3d4652; }
 a.source-tag:hover { border-color: #c4c9d0; color: #1f2329; }
 .job-offer__tags .source-tag { padding-left: 0.2rem; }
-.job-new-badge { display: inline-flex; align-items: center; margin-left: 0.5rem; padding: 0.1rem 0.45rem; border-radius: 999px; background: #e7f6ec; color: #116b33; font-size: 0.72rem; font-weight: 700; vertical-align: middle; white-space: nowrap; }
+.job-new-badge { display: inline-flex; align-items: center; margin-left: 0.5rem; padding: 0.1rem 0.45rem; border-radius: 999px; background: var(--color-success-soft); color: var(--color-success); font-size: 0.72rem; font-weight: 700; vertical-align: middle; white-space: nowrap; }
 .detail-company__head { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.5rem; }
 .detail-company p { margin: 0 0 0.5rem; color: var(--color-text-muted, #5b6470); font-size: 0.9rem; line-height: 1.5; }
 .detail-company a { display: inline-flex; align-items: center; gap: 0.3rem; color: #1f2329; font-size: 0.88rem; }

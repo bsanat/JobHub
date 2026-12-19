@@ -15,7 +15,6 @@
   -webkit-backdrop-filter: saturate(180%) blur(14px);
 }
 .site-header--landing { background: rgb(255 255 255 / 82%); }
-.brand__logo { width: 7rem; }
 /* Plain text navigation: active page gets a dark underline, no pills. */
 .site-nav { gap: 1.75rem; padding: 0; border-radius: 0; background: none; }
 .site-nav a { position: relative; min-height: var(--header-height); padding: 0; border: 0; border-radius: 0; color: var(--color-text-secondary); font-size: var(--text-15, .9375rem); font-weight: 650; }

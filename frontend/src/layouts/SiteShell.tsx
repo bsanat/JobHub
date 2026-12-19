@@ -6,6 +6,7 @@ import { useEffect, type PropsWithChildren } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../app/authContext";
+import { BrandLogo } from "../components/ui/BrandLogo";
 import { LanguageSelect } from "../components/i18n/LanguageSelect";
 import { UserAvatar } from "../components/candidate/UserAvatar";
 import { CitySelect } from "../components/location/CitySelect";
@@ -46,20 +47,7 @@ export function SiteShell({ children, variant = "default" }: PropsWithChildren<{
       <header className={`site-header site-header--${variant}`}>
         <div className="page-container site-header__inner">
           <Link className="brand" to="/" aria-label={t("nav.homeLabel")}>
-            <img
-              className="brand__logo"
-              src="/brand/jobhub-logo.webp"
-              width="300"
-              height="94"
-              alt=""
-            />
-            <img
-              className="brand__mark"
-              src="/brand/jobhub-mark-48.png"
-              width="48"
-              height="48"
-              alt=""
-            />
+            <BrandLogo />
           </Link>
           <nav className="site-nav" aria-label={t("nav.primaryLabel")}>
             <NavLink to="/jobs">{t("nav.jobs")}</NavLink>
@@ -107,7 +95,7 @@ export function SiteShell({ children, variant = "default" }: PropsWithChildren<{
         <div className="page-container site-footer__inner">
           <div className="site-footer__brand-block">
             <Link className="brand brand--small" to="/" aria-label={t("nav.homeLabel")}>
-              <img className="brand__logo" src="/brand/jobhub-logo.webp" width="300" height="94" alt="" />
+              <BrandLogo />
             </Link>
             <p>{t("footer.description")}</p>
             <span className="site-footer__location"><MapPin size={16} aria-hidden="true" />{t("footer.market")}</span>

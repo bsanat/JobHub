@@ -12,10 +12,6 @@
   background: #fff;
   border-bottom: 1px solid #e5e7eb;
 }
-.onboarding-header > img {
-  width: 140px;
-  height: auto;
-}
 .onboarding-main {
   max-width: 560px;
   margin: 0 auto;
@@ -164,9 +160,6 @@
   .onboarding-header {
     height: 64px;
     padding: 0 20px;
-  }
-  .onboarding-header > img {
-    width: 120px;
   }
   .onboarding-main {
     padding: 30px 20px 24px;

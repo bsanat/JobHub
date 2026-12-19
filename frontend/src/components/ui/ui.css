@@ -30,7 +30,7 @@
 .ui-button--success { border-color: var(--color-success); background: var(--color-success); color: #fff; }
 .ui-button--success:hover { border-color: #166534; background: #166534; }
 .ui-button--warning { border-color: #f5c46b; background: var(--color-warning-soft); color: var(--color-warning); }
-.ui-button--warning:hover { border-color: var(--color-warning); background: #fdeccc; }
+.ui-button--warning:hover { border-color: var(--color-warning); background: var(--color-surface); }
 .ui-button:active:not(:disabled), .ui-icon-button:active:not(:disabled) { transform: translateY(1px); }
 .ui-button:disabled, .ui-icon-button:disabled { opacity: 0.52; }
 

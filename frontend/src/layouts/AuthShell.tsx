@@ -1,6 +1,7 @@
 import { useEffect, type PropsWithChildren } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
+import { BrandLogo } from "../components/ui/BrandLogo";
 import { LanguageSelect } from "../components/i18n/LanguageSelect";
 import { CookieNotice } from "../components/legal/CookieNotice";
 import { openCookieSettings } from "../lib/cookieConsent";
@@ -19,7 +20,7 @@ export function AuthShell({ children }: PropsWithChildren) {
       <a className="skip-link" href="#main-content">{t("common.skipToContent")}</a>
       <header className="auth-shell__top">
         <Link className="brand" to="/" aria-label={t("nav.homeLabel")}>
-          <img className="brand__logo" src="/brand/jobhub-logo.webp" width="300" height="94" alt="" />
+          <BrandLogo />
         </Link>
       </header>
       <main id="main-content" className="auth-shell__main">
