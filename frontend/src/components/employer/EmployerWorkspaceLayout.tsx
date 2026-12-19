@@ -6,9 +6,8 @@ import { useAuth } from "../../app/authContext";
 import { SiteShell } from "../../layouts/SiteShell";
 import { EmployerWorkspaceNav } from "./EmployerWorkspaceNav";
 import { employerDestinations } from "./employerNavigation";
-import "../../styles/employer-crm.css";
 
-export function EmployerWorkspaceLayout({ children, wide = false }: PropsWithChildren<{ wide?: boolean }>) {
+export function EmployerWorkspaceLayout({ children }: PropsWithChildren) {
   const { t } = useTranslation();
   const { session } = useAuth();
   const location = useLocation();
@@ -20,7 +19,7 @@ export function EmployerWorkspaceLayout({ children, wide = false }: PropsWithChi
 
   return (
     <SiteShell variant="workspace">
-      <div className={`workbench workbench--employer${wide ? " workbench--wide" : ""} page-container`}>
+      <div className="workbench page-container">
         <aside className="workbench__sidebar">
           <div className="workbench__identity">
             <span className="workbench__avatar" aria-hidden="true">
