@@ -23,11 +23,16 @@ func registerAssistant(router *gin.Engine, pool *pgxpool.Pool, people *candidate
 		PerSite: envLimit("AI_ASSISTANT_SITE_DAILY_LIMIT", 200),
 	}
 	if key := os.Getenv("GEMINI_API_KEY"); key != "" {
-		service.Model = assistant.NewGemini(key, os.Getenv("GEMINI_MODEL"))
+		gemini := assistant.NewGemini(key, os.Getenv("GEMINI_MODEL"))
+		service.Model, service.Files = gemini, gemini
 	} else {
 		logger.Info("AI assistant disabled: GEMINI_API_KEY is not set")
 	}
 	handlers.RegisterAssistantRoutes(router, service, store, people, authService, logger, origin)
+	// A chat takes several requests, so employers get a higher daily limit.
+	hiring := *service
+	hiring.PerUser = envLimit("AI_HIRING_DAILY_LIMIT", 20)
+	handlers.RegisterHiringRoutes(router, &hiring, store, people, authService, logger, origin)
 }
 
 func envLimit(name string, fallback int) int {

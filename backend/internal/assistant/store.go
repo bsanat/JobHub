@@ -159,3 +159,17 @@ func (p *PGStore) DeleteHistory(ctx context.Context, userID, id string) error {
 	}
 	return err
 }
+
+// Vacancy reads the employer's own vacancy text. The caller checks ownership.
+func (p *PGStore) Vacancy(ctx context.Context, jobID string) (Vacancy, error) {
+	var v Vacancy
+	err := p.pool.QueryRow(ctx, `SELECT title, COALESCE(location_raw, ''), COALESCE(salary_raw, ''), COALESCE(left(description, 6000), ''),
+			COALESCE(left(responsibilities, 4000), ''), COALESCE(left(requirements, 4000), ''), COALESCE(left(nice_to_have, 2000), ''), skills,
+			COALESCE(work_mode, ''), COALESCE(employment_type, ''), COALESCE(experience_level, '')
+		FROM jobhub.jobs WHERE id = $1::uuid`, jobID).Scan(&v.Title, &v.City, &v.Salary, &v.Description, &v.Responsibilities, &v.Requirements,
+		&v.NiceToHave, &v.Skills, &v.WorkMode, &v.EmploymentType, &v.ExperienceLevel)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Vacancy{}, ErrNotFound
+	}
+	return v, err
+}

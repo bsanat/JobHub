@@ -139,7 +139,7 @@ select:not([multiple]) {
 }
 select:not([multiple]):disabled { cursor: not-allowed; opacity: .6; }
 .salary-filter__heading select { padding: .25rem 1.75rem .25rem .5rem !important; background-position: right .5rem center !important; background-size: .875rem !important; border-radius: var(--radius-sm); }
-.password-field .ui-icon-button { right: .25rem; bottom: .125rem; border-color: transparent; background: transparent; }
+.password-field .ui-icon-button { right: .25rem; border-color: transparent; background: transparent; }
 .password-field .ui-icon-button:hover { border-color: transparent; background: var(--color-background); }
 
 /* ---------- Workspaces (candidate / employer) ---------- */
@@ -197,8 +197,8 @@ select:not([multiple]):disabled { cursor: not-allowed; opacity: .6; }
 
 /* ---------- Workspace navigation ---------- */
 .workbench-nav a.active,
-.workbench-nav a[aria-current="page"] { background: var(--color-background); color: var(--color-text-primary); font-weight: 750; box-shadow: inset 3px 0 0 var(--color-primary); }
-.workbench-nav a.active svg { color: var(--color-primary); }
+.workbench-nav a[aria-current="page"] { background: var(--color-background); color: var(--color-text-primary); font-weight: 750; box-shadow: none; }
+.workbench.workbench--candidate .workbench-nav a.active svg { color: var(--color-primary); }
 
 /* ---------- Candidate profile: header ---------- */
 .workbench .profile-page .candidate-identity-header { padding: 1.75rem 2rem; border-radius: var(--radius-xl); box-shadow: var(--shadow-sm); }
@@ -276,7 +276,7 @@ select:not([multiple]):disabled { cursor: not-allowed; opacity: .6; }
 }
 
 /* ---------- Employer overview: next step ---------- */
-.employer-next { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; margin-bottom: 1.5rem; padding: 1.5rem 1.75rem; border: 1px solid var(--color-border); border-left: 4px solid var(--color-primary); border-radius: var(--radius-lg); background: var(--color-surface); }
+.employer-next { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; margin-bottom: 1.5rem; padding: 1.5rem 1.75rem; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); }
 .employer-next > div { max-width: 60ch; }
 .employer-next__label { margin: 0 0 .25rem; color: var(--color-text-muted); font-size: var(--text-13); font-weight: 700; }
 .employer-next h2 { margin: 0; font-size: var(--text-24); letter-spacing: -.025em; }
@@ -290,8 +290,7 @@ select:not([multiple]):disabled { cursor: not-allowed; opacity: .6; }
 .application-progress li { padding-top: .5rem; border-top: 3px solid var(--color-border); color: var(--color-text-muted); font-size: var(--text-12); font-weight: 600; }
 .application-progress li[data-reached="true"] { border-top-color: var(--color-success); color: var(--color-text-primary); }
 .application-progress li[aria-current="step"] { font-weight: 800; }
-.application-progress__closed { margin: .875rem 0 0; padding-left: .75rem; border-left: 3px solid var(--color-border-strong); color: var(--color-text-secondary); font-size: var(--text-13); }
-.application-progress__closed.status-rejected { border-left-color: var(--color-danger, #b91c1c); }
+.application-progress__closed { margin: .875rem 0 0; color: var(--color-text-secondary); font-size: var(--text-13); }
 .applicant-row__resume { justify-self: start; max-width: 100%; }
 .applicant-row__resume > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 

@@ -15,7 +15,7 @@ import { setSearchCityPreference, usePreferredSearchCity } from "../lib/searchCi
 
 type Language = "kk" | "ru";
 
-export function SiteShell({ children, variant = "default" }: PropsWithChildren<{ variant?: "default" | "landing" | "workspace" }>) {
+export function SiteShell({ children, variant = "default", header = true }: PropsWithChildren<{ variant?: "default" | "landing" | "workspace"; header?: boolean }>) {
   const { t, i18n } = useTranslation();
   const auth = useAuth();
   const navigate = useNavigate();
@@ -40,11 +40,11 @@ export function SiteShell({ children, variant = "default" }: PropsWithChildren<{
   };
 
   return (
-    <div className={`site-shell site-shell--${variant}`}>
+    <div className={`site-shell site-shell--${variant}${header ? "" : " site-shell--no-header"}`}>
       <a className="skip-link" href="#main-content">
         {t("common.skipToContent")}
       </a>
-      <header className={`site-header site-header--${variant}`}>
+      {header ? <header className={`site-header site-header--${variant}`}>
         <div className="page-container site-header__inner">
           <Link className="brand" to="/" aria-label={t("nav.homeLabel")}>
             <BrandLogo />
@@ -89,7 +89,7 @@ export function SiteShell({ children, variant = "default" }: PropsWithChildren<{
             )}
           </div>
         </div>
-      </header>
+      </header> : null}
       <main id="main-content">{children}</main>
       <footer className={`site-footer site-footer--${variant}`}>
         <div className="page-container site-footer__inner">

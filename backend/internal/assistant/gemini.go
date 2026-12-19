@@ -52,11 +52,18 @@ func NewGemini(key, model string) *Gemini {
 }
 
 func (g *Gemini) Answer(ctx context.Context, system, user string, resumePDF []byte, schema map[string]any) (string, error) {
+	if len(resumePDF) == 0 {
+		return g.AnswerFiles(ctx, system, user, nil, schema)
+	}
+	return g.AnswerFiles(ctx, system, user, [][]byte{resumePDF}, schema)
+}
+
+func (g *Gemini) AnswerFiles(ctx context.Context, system, user string, pdfs [][]byte, schema map[string]any) (string, error) {
 	var err error
 	models := append([]string{g.Model}, g.Fallbacks...)
 	for i, model := range models {
 		var text string
-		text, err = g.answer(ctx, model, system, user, resumePDF, schema)
+		text, err = g.answer(ctx, model, system, user, pdfs, schema)
 		if errors.Is(err, errOverloaded) && i == 0 && g.RetryDelay >= 0 {
 			// Busy spells on the fast model are short; one retry usually beats
 			// falling back to a slower model.
@@ -69,7 +76,7 @@ func (g *Gemini) Answer(ctx context.Context, system, user string, resumePDF []by
 				return "", ctx.Err()
 			case <-time.After(delay):
 			}
-			text, err = g.answer(ctx, model, system, user, resumePDF, schema)
+			text, err = g.answer(ctx, model, system, user, pdfs, schema)
 		}
 		if !errors.Is(err, errOverloaded) {
 			return text, err
@@ -93,10 +100,13 @@ type geminiContent struct {
 	Parts []geminiPart `json:"parts"`
 }
 
-func (g *Gemini) answer(ctx context.Context, model, system, user string, resumePDF []byte, schema map[string]any) (string, error) {
+func (g *Gemini) answer(ctx context.Context, model, system, user string, pdfs [][]byte, schema map[string]any) (string, error) {
 	var parts []geminiPart
-	if len(resumePDF) > 0 {
-		parts = append(parts, geminiPart{InlineData: &geminiInlineData{MimeType: "application/pdf", Data: base64.StdEncoding.EncodeToString(resumePDF)}})
+	for i, pdf := range pdfs {
+		if len(pdfs) > 1 {
+			parts = append(parts, geminiPart{Text: fmt.Sprintf("Attached PDF %d:", i+1)})
+		}
+		parts = append(parts, geminiPart{InlineData: &geminiInlineData{MimeType: "application/pdf", Data: base64.StdEncoding.EncodeToString(pdf)}})
 	}
 	parts = append(parts, geminiPart{Text: user})
 	body, err := json.Marshal(map[string]any{
@@ -138,7 +148,7 @@ func (g *Gemini) answer(ctx context.Context, model, system, user string, resumeP
 	if err := json.Unmarshal(raw, &out); err != nil {
 		return "", fmt.Errorf("gemini: HTTP %d: %w", resp.StatusCode, err)
 	}
-	if resp.StatusCode == http.StatusBadRequest && len(resumePDF) > 0 && strings.Contains(out.Error.Message, "media data") {
+	if resp.StatusCode == http.StatusBadRequest && len(pdfs) > 0 && strings.Contains(out.Error.Message, "media data") {
 		return "", fmt.Errorf("%w: %s", ErrBadFile, out.Error.Message)
 	}
 	// Overloaded, or a model Google has retired for this key: try the next one.

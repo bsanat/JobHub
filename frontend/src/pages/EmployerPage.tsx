@@ -163,7 +163,7 @@ function EmployerNextStep({
         </h2>
         <p>{t(`employer.next.${step.key}.description`)}</p>
       </div>
-      <Link className="ui-button ui-button--primary ui-button--md" to={step.to}>
+      <Link className="ui-button ui-button--secondary ui-button--md" to={step.to}>
         {t(`employer.next.${step.key}.action`)}
       </Link>
     </section>

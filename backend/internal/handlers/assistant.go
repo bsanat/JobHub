@@ -225,6 +225,10 @@ func ownResumePDF(ctx context.Context, people *candidates.Service, userID string
 	if r.ContentType != "application/pdf" {
 		return nil
 	}
+	return readPDF(file)
+}
+
+func readPDF(file io.Reader) []byte {
 	data, err := io.ReadAll(io.LimitReader(file, assistantMaxResume+1))
 	if err != nil || len(data) > assistantMaxResume {
 		return nil

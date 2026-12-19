@@ -42,6 +42,12 @@ export interface ResumeCheck { verdict: string; score: number; parts: ResumePart
 export interface HistoryItem { id: string; kind: "review" | "resume"; instruction: string; title: string; score?: number; createdAt: string }
 export type HistoryResult = { kind: "review"; result: AssistantResult } | { kind: "resume"; result: ResumeCheck };
 
+export type HiringStep = "offer" | "interview" | "contacted" | "in_review" | "rejected";
+export interface HiringDecision { applicationId: string; step: HiringStep; score: number; reason: string; readable: boolean }
+/** `left` counts applicants that did not fit into this answer; `compared` lists those that did. */
+export interface HiringAnswer { reply: string; decisions: HiringDecision[]; compared: string[]; left: number; remaining: number }
+export interface HiringQuestion { jobId: string; language: string; instruction: string; history: { role: "user" | "assistant"; text: string }[]; exclude: string[] }
+
 type RawCheck = Omit<ResumeCheck, "profile"> & { profile?: Record<string, unknown> & { skipped?: number } };
 type RawReview = Omit<AssistantResult, "missingSkills"> & { missing_skills: string[] };
 
@@ -69,6 +75,14 @@ export const assistantRepository = {
   async checkResume(language: string, instruction: string, token: string): Promise<ResumeCheck> {
     const { data } = await apiClient.post<RawCheck>("/assistant/resume", { language, instruction }, { ...csrf(token), timeout: 170_000 });
     return mapCheck(data);
+  },
+  async hire({ jobId, ...question }: HiringQuestion, token: string): Promise<HiringAnswer> {
+    const { data } = await apiClient.post<Omit<HiringAnswer, "decisions"> & { decisions: (Omit<HiringDecision, "applicationId"> & { application_id: string })[] }>(
+      "/employer/assistant",
+      { job_id: jobId, ...question },
+      { ...csrf(token), timeout: 170_000 },
+    );
+    return { ...data, decisions: data.decisions.map(({ application_id, ...item }) => ({ ...item, applicationId: application_id })) };
   },
   async history(): Promise<HistoryItem[]> {
     const { data } = await apiClient.get<{ items: (Omit<HistoryItem, "createdAt" | "score"> & { created_at: string; score?: number | null })[] }>("/assistant/history");

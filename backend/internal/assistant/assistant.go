@@ -94,6 +94,7 @@ type Limits interface {
 
 type Service struct {
 	Model   Model
+	Files   FilesModel // used by Hire only
 	Limits  Limits
 	PerUser int
 	PerSite int
