@@ -179,7 +179,6 @@
 .job-row__footer { position: relative; z-index: 2; grid-column: 1 / -1; gap: var(--space-2) var(--space-5); min-height: 3rem; margin-top: var(--space-2); padding-top: var(--space-4); border-top: 1px solid var(--color-border); color: var(--color-text-muted); font-size: var(--text-14); }
 .job-row__action { width: auto; margin-left: auto; text-decoration: none; }
 .source-cue { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--color-text-secondary); font-weight: 700; }
-.source-cue--external { padding: .2rem var(--space-2); border-radius: var(--radius-full); background: var(--color-warning-soft); color: var(--color-warning); }
 .company-logo { display: grid; flex: 0 0 auto; place-items: center; overflow: hidden; border: 1px solid var(--color-border); border-radius: 50%; background: var(--color-surface); color: var(--color-text-secondary); font-family: var(--font-display); font-weight: 800; }
 .company-logo--list { width: 2.75rem; height: 2.75rem; padding: .25rem; }
 .company-logo--detail { width: 3.5rem; height: 3.5rem; padding: .3rem; }
@@ -535,7 +534,7 @@
 .password-field .ui-icon-button { position: absolute; right: var(--space-2); bottom: 0.34rem; }
 .password-field .ui-input { padding-right: 3.25rem; }
 .auth-error { margin: 0; padding: var(--space-3); border: 1px solid var(--color-error-border); border-radius: var(--radius-sm); background: var(--color-error-soft); color: var(--color-error); font-weight: 650; }
-.auth-success { margin: 0; padding: var(--space-3); border-radius: var(--radius-sm); background: var(--color-success-soft); color: var(--color-success); font-weight: 650; }
+.auth-success { margin: 0; padding: var(--space-3); border: 1px solid var(--color-success); border-radius: var(--radius-sm); background: var(--color-success-soft); color: var(--color-success); font-weight: 650; }
 .auth-switch { margin: var(--space-5) 0 0; color: var(--color-text-secondary); }
 .auth-switch a { color: var(--color-primary); font-weight: 800; }
 .role-picker { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); margin-bottom: var(--space-5); }
@@ -622,9 +621,8 @@
 .employer-job-row__salary { font-weight: 750; text-align: right; }
 .employer-job-row__actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--space-3); }
 .status-badge { display: inline-flex; padding: 0.2rem var(--space-2); border-radius: var(--radius-full); background: var(--color-background); color: var(--color-text-secondary); font-size: var(--text-12); font-weight: 800; }
-.status-badge--published { background: var(--color-success-soft); color: var(--color-success); }
-.status-badge--paused { background: var(--color-warning-soft); color: var(--color-warning); }
-.status-badge--closed { color: var(--color-text-muted); }
+.status-badge--published { --dot: var(--color-success); }
+.status-badge--paused { --dot: var(--color-warning-dot); }
 .vacancy-form-header { margin-top: var(--space-6); }
 .vacancy-form { display: grid; gap: var(--space-6); width: min(100%, 54rem); }
 .vacancy-form > section { display: grid; gap: var(--space-4); padding-bottom: var(--space-6); border-bottom: 1px solid var(--color-border); }
@@ -633,7 +631,7 @@
 .vacancy-form__actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--space-3); }
 
 .job-save-button { display: inline-flex; min-height: 2.75rem; align-items: center; justify-content: center; gap: var(--space-2); padding: 0 var(--space-4); border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text-primary); font-weight: 750; }
-.job-save-button:hover, .job-save-button.is-saved { border-color: var(--color-primary); color: var(--color-primary); background: var(--color-primary-soft); }
+.job-save-button:hover, .job-save-button.is-saved { border-color: var(--color-primary); color: var(--color-primary); background: var(--color-surface); }
 .job-save-button.is-compact { width: 2.75rem; padding: 0; }
 .job-detail-actions { display: grid; gap: var(--space-3); padding-bottom: var(--space-6); }
 .job-detail-actions .ui-button, .detail-rail > .job-save-button { width: 100%; }
@@ -830,10 +828,9 @@
 .application-row h2, .application-row__main > p, .application-message, .applicant-row h2, .applicant-row p, .applicant-row__message { overflow-wrap: anywhere; }
 .application-row__actions { display: flex; align-items: flex-start; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-3); }
 .application-status { display: inline-flex; align-items: center; min-height: 1.7rem; padding: .15rem var(--space-2); border-radius: var(--radius-full); background: var(--color-background); color: var(--color-text-secondary); font-size: var(--text-12); font-weight: 800; }
-.application-status::before { width: .45rem; height: .45rem; margin-right: var(--space-1); border-radius: 50%; background: currentColor; content: ""; }
-.application-status.status-in_review, .application-status.status-contacted, .application-status.status-interview { background: var(--color-warning-soft); color: var(--color-warning); }
-.application-status.status-offer { background: var(--color-success-soft); color: var(--color-success); }
-.application-status.status-rejected, .application-status.status-withdrawn { background: var(--color-error-soft); color: var(--color-error); }
+.application-status.status-in_review, .application-status.status-contacted, .application-status.status-interview { --dot: var(--color-warning-dot); }
+.application-status.status-offer { --dot: var(--color-success); }
+.application-status.status-rejected, .application-status.status-withdrawn { --dot: var(--color-error); }
 .applicant-row { display: grid; grid-template-columns: minmax(14rem,1fr) minmax(18rem,1.5fr) minmax(12rem,.7fr); gap: var(--space-5); padding: var(--space-5) var(--space-2); border-bottom: 1px solid var(--color-border); }
 .employer-applicants-page__actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); }
 .applicant-row > *, .applicant-row__identity > div { min-width: 0; }
@@ -1249,7 +1246,7 @@
 .source-tag--company .source-tag__mark { color: #3d4652; }
 a.source-tag:hover { border-color: #c4c9d0; color: #1f2329; }
 .job-offer__tags .source-tag { padding-left: 0.2rem; }
-.job-new-badge { display: inline-flex; align-items: center; margin-left: 0.5rem; padding: 0.1rem 0.45rem; border-radius: 999px; background: var(--color-success-soft); color: var(--color-success); font-size: 0.72rem; font-weight: 700; vertical-align: middle; white-space: nowrap; }
+.job-new-badge { --dot: var(--color-success); display: inline-flex; align-items: center; margin-left: 0.5rem; padding: 0.1rem 0.45rem; border-radius: 999px; font-size: 0.72rem; font-weight: 700; vertical-align: middle; white-space: nowrap; }
 .detail-company__head { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.5rem; }
 .detail-company p { margin: 0 0 0.5rem; color: var(--color-text-muted, #5b6470); font-size: 0.9rem; line-height: 1.5; }
 .detail-company a { display: inline-flex; align-items: center; gap: 0.3rem; color: #1f2329; font-size: 0.88rem; }

@@ -65,11 +65,11 @@
 .employer-table td small { display: block; margin-top: .25rem; font-size: .8125rem; color: var(--color-text-muted); }
 .employer-table__secondary { color: var(--color-text-secondary); }
 .employer-table__open { display: grid; width: 2rem; height: 2rem; place-items: center; border-radius: var(--radius-sm); color: var(--color-text-secondary); }
-.employer-table__open:hover { background: var(--color-primary-soft); color: var(--color-primary); }
+.employer-table__open:hover { background: var(--color-primary-soft); color: var(--color-text-primary); }
 .publication-label { display: inline-flex; align-items: center; gap: .45rem; max-width: 100%; padding: .25rem .625rem; border-radius: 20px; background: #eef0f3; color: #505a6a; font-size: .8125rem; line-height: 1.4; }
-.publication-label > span { width: .4rem; height: .4rem; flex-shrink: 0; border-radius: 50%; background: currentColor; }
-.publication-label--published { color: var(--color-success); }
-.publication-label--draft { color: var(--color-warning); }
+.publication-label > span { display: none; }
+.publication-label--published { --dot: var(--color-success); }
+.publication-label--draft { --dot: var(--color-warning-dot); }
 .employer-table td small.employer-table__moderation { color: var(--color-warning); }
 .employer-table--management th:first-child { width: 36%; }
 .employer-table--management th:nth-child(2) { width: 21%; }
@@ -130,7 +130,7 @@
 .candidate-identity-header__meta { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-top: .5rem; font-size: .875rem; color: var(--color-text-muted); }
 .search-status { color: var(--color-text-secondary); }
 .search-status--actively_looking,
-.search-status--open_to_offers { color: var(--color-success); }
+.search-status--open_to_offers { --dot: var(--color-success); }
 .candidate-identity-header__tools { display: grid; justify-items: end; gap: .75rem; }
 .workbench .profile-completion { min-width: 0; text-align: right; }
 .workbench .profile-completion strong,
@@ -177,7 +177,7 @@
 .workbench .profile-page .candidate-identity-header h1 { font-size: clamp(1.5rem, 2.4vw, 2rem); line-height: 1.2; }
 .workbench .profile-page .candidate-identity-header__position { font-size: .9375rem; }
 .workbench .profile-page .candidate-identity-header__meta { margin-top: .5rem; }
-.workbench .profile-page .search-status { display: inline-flex; padding: .25rem .65rem; border-radius: var(--radius-full); background: var(--color-success-soft); font-weight: 650; }
+.workbench .profile-page .search-status { display: inline-flex; padding: .25rem .65rem; }
 .workbench .profile-page .candidate-identity-header__tools { display: flex; flex-direction: column; align-items: flex-end; gap: 1rem; }
 .workbench .profile-page .profile-completion { width: 11rem; }
 .workbench .profile-page .profile-completion > div { width: 100%; }
@@ -281,7 +281,7 @@
 .workbench .application-row__actions { flex-wrap: nowrap; align-items: center; gap: .375rem; }
 .workbench .application-row__meta { gap: .375rem 1rem; margin-top: .625rem; font-size: .8125rem; }
 .workbench .application-message { margin-top: .75rem; white-space: pre-wrap; font-style: normal; }
-.workbench .application-status { border-radius: var(--radius-sm); font-size: .75rem; font-weight: 650; }
+.workbench .application-status { font-size: .75rem; }
 .workbench .saved-company-list { gap: 0; }
 .workbench .saved-company-row { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) auto; gap: 1.25rem; padding: 1.25rem 1rem; border: 0; border-bottom: 1px solid var(--color-border); border-radius: 0; }
 .workbench .saved-company-row > div { min-width: 0; }

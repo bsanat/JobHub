@@ -47,7 +47,7 @@ Never cut: validation at trust boundaries, error handling that prevents data los
 
 ## UI color preference
 
-- Never place text or icons on a background of the same color family (green on pale green, red on pale red, blue on pale blue). Only black, white and gray are exempt. The `--color-*-soft` tokens are neutral for this reason.
+- Never place text or icons on a background of the same color family (green on pale green, red on pale red, blue on pale blue). Only black, white and gray are exempt. The `--color-*-soft` tokens are neutral for this reason. Colored text on a gray fill also looks muddy: labels are white with a thin border, dark text and a small colored dot (`styles/labels.css`).
 - Never place blue text or blue icons on a blue or pale-blue background. Use white foreground on solid blue; put blue foreground on white or neutral surfaces. Check default, hover, focus, and selected states.
 
 ## Current UI locales

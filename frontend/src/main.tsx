@@ -12,6 +12,7 @@ import "./styles/workspace.css";
 import "./styles/redesign.css";
 import "./styles/landing.css";
 import "./styles/growth.css";
+import "./styles/labels.css";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

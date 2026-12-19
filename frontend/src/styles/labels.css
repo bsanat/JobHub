@@ -1,0 +1,36 @@
+/* Small labels: white, thin border, dark text. The meaning color is only in the dot (--dot). */
+.ui-badge, .status-badge, .application-status, .publication-label, .source-cue--external,
+.job-new-badge, .job-top-badge, .profile-autofill__tag, .assistant-chips span,
+.workbench .profile-page .search-status {
+  display: inline-flex;
+  align-items: center;
+  gap: .375rem;
+  min-height: 0;
+  padding: .2rem .6rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font-weight: 600;
+  line-height: 1.4;
+}
+.job-new-badge, .job-top-badge { padding: .05rem .5rem; }
+.ui-badge--success::before, .ui-badge--warning::before, .ui-badge--error::before,
+.status-badge::before, .application-status::before, .publication-label::before,
+.job-new-badge::before, .job-top-badge::before, .profile-autofill__tag::before, .search-status::before {
+  flex: none;
+  width: .4375rem;
+  height: .4375rem;
+  border-radius: 50%;
+  background: var(--dot, var(--color-text-muted));
+  content: "";
+}
+/* The employer cabinet shows statuses as plain text with a dot. */
+.site-shell--no-header :is(.status-badge, .application-status, .publication-label) { border: 0; }
+.job-offer__tags > span { border-color: var(--color-border-strong); background: var(--color-surface); color: var(--color-text-primary); }
+
+/* On the gray page background links and icons are dark; blue is for white surfaces and buttons. */
+.back-link, .home-section-heading > a, .company-details > div > svg:first-child, .company-details > a > svg:first-child,
+.workbench .workbench-nav a.active svg, .workbench .text-link, .workbench .verified-badge, .workbench .verified-badge svg,
+.workbench .vacancy-filters button[aria-pressed="true"] { color: var(--color-text-primary); }
+.back-link:hover, .home-section-heading > a:hover { text-decoration: underline; }
